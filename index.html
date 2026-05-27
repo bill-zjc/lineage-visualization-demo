@@ -1,0 +1,3247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lineage — Galaxy</title>
+<style>
+  :root,
+  [data-theme="galaxy"] {
+    --bg: #080b15;
+    --bg-2: #0d1120;
+    --panel: rgba(15, 18, 32, 0.85);
+    --panel-border: rgba(120, 140, 200, 0.18);
+    --text: #e6e9f2;
+    --muted: #8891ab;
+    --accent: #8b5cf6;
+    --bronze: #cd7f32;
+    --transform: #8b5cf6;
+    --silver: #d8dde6;
+    --gold: #ffd54a;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  }
+  /* UrbanLogiq theme — deep navy + cyan/teal + mint-green (matches urbanlogiq.com) */
+  [data-theme="urbanlogiq"] {
+    --bg: #0a1929;
+    --bg-2: #0d2236;
+    --panel: rgba(13, 34, 54, 0.88);
+    --panel-border: rgba(19, 179, 199, 0.22);
+    --text: #e4f3f7;
+    --muted: #6c8da3;
+    --accent: #13b3c7;             /* primary brand cyan */
+    --accent-2: #5dd39e;           /* secondary brand mint-green */
+    --bronze: #c89668;             /* warm amber */
+    --transform: #13b3c7;          /* UrbanLogiq cyan — Transform stage */
+    --silver: #88a0b8;             /* slate blue */
+    --gold: #5dd39e;               /* UrbanLogiq mint — Gold stage */
+  }
+  /* dark-bg gradients for the navy theme */
+  [data-theme="urbanlogiq"] #topbar {
+    background: linear-gradient(180deg, rgba(10,25,41,0.92) 0%, rgba(10,25,41,0) 100%);
+  }
+  [data-theme="urbanlogiq"] #scroll-fade-bottom {
+    background: linear-gradient(to top, rgba(10,25,41,0.96) 0%, rgba(10,25,41,0) 100%);
+  }
+  [data-theme="urbanlogiq"] #scroll-fade-top {
+    background: linear-gradient(to bottom, rgba(10,25,41,0.9) 0%, rgba(10,25,41,0) 100%);
+  }
+  /* type chips: brand palette on navy */
+  [data-theme="urbanlogiq"] .t-type.bronze    { background: rgba(200,150,104,0.18); color: #e0b88a; }
+  [data-theme="urbanlogiq"] .t-type.transform { background: rgba(19,179,199,0.22);  color: #5ee5f5; }
+  [data-theme="urbanlogiq"] .t-type.silver    { background: rgba(136,160,184,0.2);  color: #b8c8d8; }
+  [data-theme="urbanlogiq"] .t-type.gold      { background: rgba(93,211,158,0.22);  color: #9ee8c0; }
+  /* active swatch outline uses the brand accent */
+  [data-theme="urbanlogiq"] .swatch.on::after {
+    box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--accent-2);
+  }
+  /* segmented theme toggle: cyan-tinted "on" state */
+  [data-theme="urbanlogiq"] .theme-toggle button.on {
+    background: rgba(19,179,199,0.22); color: var(--text);
+  }
+  [data-theme="urbanlogiq"] .theme-toggle { background: rgba(19,179,199,0.06); }
+  /* chips in options panel: bronze keeps amber tone on navy */
+  [data-theme="urbanlogiq"] .chip.state-on.bronze    { background: rgba(200,150,104,0.22); border-color: #c89668; color: #e0b88a; }
+  [data-theme="urbanlogiq"] .chip.state-on.transform { background: rgba(19,179,199,0.22); border-color: #13b3c7; color: #5ee5f5; }
+  [data-theme="urbanlogiq"] .chip.state-on.silver    { background: rgba(136,160,184,0.2); border-color: #88a0b8; color: #b8c8d8; }
+  [data-theme="urbanlogiq"] .chip.state-on.gold      { background: rgba(93,211,158,0.22); border-color: #5dd39e; color: #9ee8c0; }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif;
+    overflow: hidden;
+    user-select: none;
+  }
+  #app { position: relative; width: 100vw; height: 100vh; }
+
+  /* ── top bar ─────────────────────────────────────────────────────── */
+  #topbar {
+    position: absolute; top: 0; left: 0; right: 0; height: 56px;
+    display: flex; align-items: center; gap: 12px;
+    padding: 0 16px; z-index: 10;
+    background: linear-gradient(180deg, rgba(5,6,13,0.85) 0%, rgba(5,6,13,0) 100%);
+    pointer-events: none;
+  }
+  #topbar > * { pointer-events: auto; }
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--panel); border: 1px solid var(--panel-border);
+    color: var(--text); cursor: pointer; flex: none;
+    transition: transform .15s, background .15s;
+  }
+  .icon-btn:hover { background: rgba(139,92,246,0.15); transform: scale(1.05); }
+  #search-wrap {
+    flex: 0 1 420px; position: relative;
+  }
+  #search {
+    width: 100%; height: 36px;
+    background: var(--panel); border: 1px solid var(--panel-border);
+    border-radius: 18px; padding: 0 38px 0 16px;
+    color: var(--text); font-family: var(--mono); font-size: 13px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  #search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(139,92,246,0.18); }
+  #search::placeholder { color: var(--muted); font-family: inherit; }
+  #search-icon {
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+    color: var(--muted); pointer-events: none;
+  }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+  }
+  #search.shake { animation: shake .35s; border-color: #ff5566; }
+  #spacer { flex: 1; }
+
+  /* ── back-to-galaxy chip (visible only in tree view) ─────────────── */
+  #back-chip {
+    position: absolute; top: 70px; left: 16px; z-index: 9;
+    background: var(--panel); border: 1px solid var(--panel-border);
+    border-radius: 14px; padding: 6px 12px; font-size: 12px;
+    cursor: pointer; display: none; align-items: center; gap: 6px;
+    color: var(--text);
+  }
+  #back-chip.show { display: flex; }
+  #back-chip:hover { background: rgba(139,92,246,0.15); }
+
+  /* ── canvas containers ───────────────────────────────────────────── */
+  #galaxy, #galaxy2d, #tree {
+    position: absolute; inset: 0;
+    transition: opacity .4s ease;
+  }
+  #galaxy2d, #tree { display: none; }
+  .view-hidden { opacity: 0; pointer-events: none; }
+
+  #galaxy canvas { display: block; }
+  #tree svg, #galaxy2d svg { width: 100%; height: 100%; }
+
+  /* ── zoom controls (2D view) ────────────────────────────────────── */
+  #zoom-ctrl {
+    position: absolute; bottom: 18px; left: 18px; z-index: 9;
+    display: none; align-items: center; gap: 4px;
+    background: var(--panel); border: 1px solid var(--panel-border);
+    border-radius: 18px; padding: 3px;
+    backdrop-filter: blur(10px);
+    font-size: 11px;
+  }
+  #zoom-ctrl.show { display: inline-flex; }
+  #zoom-ctrl button {
+    background: transparent; border: 0; color: var(--muted);
+    width: 28px; height: 28px; border-radius: 14px; cursor: pointer;
+    font: inherit; transition: background .15s, color .15s;
+    display: grid; place-items: center;
+  }
+  #zoom-ctrl button:hover { color: var(--text); background: rgba(139,92,246,0.2); }
+  #zoom-ctrl .readout {
+    min-width: 42px; text-align: center; color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 2D galaxy + tree interaction cursors */
+  #galaxy2d, #tree { cursor: grab; }
+  #galaxy2d.dragging, #tree.dragging { cursor: grabbing; }
+  #galaxy2d svg, #tree svg { display: block; }
+
+  /* ── scroll-hint overlay (2D galaxy) ─────────────────────────────── */
+  #scroll-overlay {
+    position: absolute; inset: 0;
+    pointer-events: none;
+    z-index: 7;
+    display: none;
+  }
+  #scroll-overlay.show { display: block; }
+  #scroll-fade-top, #scroll-fade-bottom {
+    position: absolute; left: 0; right: 0;
+    opacity: 0; transition: opacity .25s;
+  }
+  #scroll-fade-bottom {
+    bottom: 0; height: 110px;
+    background: linear-gradient(to top, rgba(8,11,21,0.95) 0%, rgba(8,11,21,0) 100%);
+  }
+  #scroll-fade-top {
+    top: 56px; height: 70px;
+    background: linear-gradient(to bottom, rgba(8,11,21,0.9) 0%, rgba(8,11,21,0) 100%);
+  }
+  #scroll-overlay.has-below #scroll-fade-bottom { opacity: 1; }
+  #scroll-overlay.has-above #scroll-fade-top { opacity: 1; }
+  /* once user has interacted with the map, the onboarding chip stays hidden */
+  #scroll-overlay.user-interacted #scroll-hint-bottom { opacity: 0 !important; }
+
+  .scroll-hint {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 6px 14px;
+    font-size: 11px; color: var(--text);
+    display: flex; align-items: center; gap: 6px;
+    backdrop-filter: blur(8px);
+    opacity: 0; transition: opacity .25s;
+    letter-spacing: 0.02em;
+  }
+  #scroll-hint-bottom { bottom: 64px; }
+  #scroll-overlay.has-below #scroll-hint-bottom { opacity: 0.9; }
+  @keyframes scroll-bounce {
+    0%,100% { transform: translateY(0); }
+    50%     { transform: translateY(3px); }
+  }
+  #scroll-hint-bottom svg { animation: scroll-bounce 1.6s ease-in-out infinite; }
+
+  /* ── 3D/2D toggle (floating segmented control) ──────────────────── */
+  #view-toggle {
+    position: absolute; bottom: 18px; right: 18px; z-index: 9;
+    display: none; align-items: center;
+    background: var(--panel); border: 1px solid var(--panel-border);
+    border-radius: 18px; padding: 3px;
+    backdrop-filter: blur(10px);
+    font-size: 11px; letter-spacing: 0.05em;
+  }
+  #view-toggle.show { display: inline-flex; }
+  #view-toggle button {
+    background: transparent; border: 0; color: var(--muted);
+    padding: 6px 14px; border-radius: 14px; cursor: pointer;
+    font: inherit; transition: background .15s, color .15s;
+  }
+  #view-toggle button:hover { color: var(--text); }
+  #view-toggle button.on {
+    background: rgba(139,92,246,0.3); color: #fff;
+  }
+  #view-toggle .hint {
+    color: var(--muted); padding: 0 8px 0 10px; font-size: 10px;
+  }
+
+  /* ── tooltip ─────────────────────────────────────────────────────── */
+  #tooltip {
+    position: absolute; pointer-events: none; z-index: 8;
+    background: var(--panel); border: 1px solid var(--panel-border);
+    border-radius: 8px; padding: 6px 10px;
+    font-size: 12px; color: var(--text);
+    opacity: 0; transition: opacity .12s;
+    backdrop-filter: blur(8px);
+  }
+  #tooltip .t-id { font-family: var(--mono); color: var(--muted); font-size: 11px; }
+  #tooltip .t-type {
+    display: inline-block; padding: 1px 6px; border-radius: 4px;
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em;
+    margin-right: 6px; vertical-align: middle;
+  }
+  .t-type.bronze    { background: rgba(205,127,50,0.2);  color: #f0a868; }
+  .t-type.transform { background: rgba(139,92,246,0.22); color: #c4b5fd; }
+  .t-type.silver    { background: rgba(216,221,230,0.18); color: #e6e9f2; }
+  .t-type.gold      { background: rgba(255,213,74,0.2);  color: #ffd54a; }
+
+  /* ── left panel (theme + bg color) ───────────────────────────────── */
+  #left-panel {
+    position: absolute; top: 70px; left: 16px; width: 300px;
+    max-height: calc(100vh - 90px); overflow: auto;
+    background: var(--panel); border: 1px solid var(--panel-border);
+    border-radius: 14px; padding: 18px; z-index: 9;
+    backdrop-filter: blur(10px);
+    transform: translateX(-20px); opacity: 0; pointer-events: none;
+    transition: transform .25s, opacity .25s;
+  }
+  #left-panel.show { transform: translateX(0); opacity: 1; pointer-events: auto; }
+  #left-panel h3 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
+  #left-panel .panel-sub { color: var(--muted); font-size: 11px; margin-bottom: 14px; }
+  #left-panel .section-label {
+    font-size: 10px; letter-spacing: 0.14em; color: var(--muted);
+    text-transform: uppercase; margin: 14px 0 8px;
+  }
+  .theme-toggle {
+    display: flex; gap: 0; border: 1px solid var(--panel-border);
+    border-radius: 12px; padding: 3px; background: rgba(0,0,0,0.15);
+  }
+  [data-theme="urbanlogiq"] .theme-toggle { background: rgba(13,148,136,0.06); }
+  .theme-toggle button {
+    flex: 1; padding: 8px 10px; border: 0; background: transparent;
+    color: var(--muted); cursor: pointer; border-radius: 10px;
+    font-size: 12px; font: inherit; transition: background .15s, color .15s;
+  }
+  .theme-toggle button.on {
+    background: rgba(139,92,246,0.3); color: var(--text);
+  }
+  [data-theme="urbanlogiq"] .theme-toggle button.on {
+    background: rgba(13,148,136,0.22); color: var(--text);
+  }
+  .swatch-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
+  }
+  .swatch {
+    aspect-ratio: 1 / 1; border-radius: 10px; cursor: pointer;
+    border: 2px solid transparent; position: relative;
+    transition: transform .12s, border-color .15s;
+  }
+  .swatch:hover { transform: scale(1.08); }
+  .swatch.on { border-color: var(--accent); }
+  .swatch.on::after {
+    content: '';
+    position: absolute; inset: -5px;
+    border-radius: 12px;
+    box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--accent);
+  }
+
+  /* ── right panel (info or options) ───────────────────────────────── */
+  #right-panel {
+    position: absolute; top: 70px; right: 16px; width: 320px;
+    max-height: calc(100vh - 90px); overflow: auto;
+    background: var(--panel); border: 1px solid var(--panel-border);
+    border-radius: 14px; padding: 18px; z-index: 9;
+    backdrop-filter: blur(10px);
+    transform: translateX(20px); opacity: 0; pointer-events: none;
+    transition: transform .25s, opacity .25s;
+  }
+  #right-panel.show { transform: translateX(0); opacity: 1; pointer-events: auto; }
+  #right-panel h3 {
+    margin: 0 0 4px; font-size: 15px; font-weight: 600;
+    display: flex; align-items: center; gap: 8px;
+  }
+  #right-panel .panel-id { font-family: var(--mono); color: var(--muted); font-size: 11px; margin-bottom: 14px; word-break: break-all; }
+  .meta-row {
+    display: flex; justify-content: space-between; gap: 8px;
+    padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-size: 12px;
+  }
+  .meta-row:last-child { border-bottom: 0; }
+  .meta-row .k { color: var(--muted); }
+  .meta-row .v { color: var(--text); font-family: var(--mono); text-align: right; }
+  .panel-actions { margin-top: 14px; display: flex; gap: 8px; }
+  .btn {
+    flex: 1; height: 32px; border: 1px solid var(--panel-border);
+    background: rgba(139,92,246,0.12); color: var(--text);
+    border-radius: 8px; cursor: pointer; font-size: 12px;
+    transition: background .15s, transform .1s;
+  }
+  .btn:hover { background: rgba(139,92,246,0.25); }
+  .btn:active { transform: scale(0.97); }
+  .btn.ghost { background: transparent; color: var(--muted); }
+  .btn.ghost:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+  .panel-close {
+    position: absolute; top: 12px; right: 12px;
+    width: 24px; height: 24px; border-radius: 50%;
+    display: grid; place-items: center; cursor: pointer;
+    color: var(--muted); background: transparent; border: 0;
+  }
+  .panel-close:hover { color: var(--text); }
+
+  /* options panel */
+  .option-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .option-row:last-child { border-bottom: 0; }
+  .option-row .label { font-size: 13px; }
+  .option-row .desc { font-size: 11px; color: var(--muted); }
+  .switch { position: relative; width: 36px; height: 20px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch span {
+    position: absolute; inset: 0; background: rgba(255,255,255,0.1);
+    border-radius: 10px; cursor: pointer; transition: background .15s;
+  }
+  .switch span::after {
+    content: ""; position: absolute; top: 2px; left: 2px;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: #fff; transition: transform .15s;
+  }
+  .switch input:checked + span { background: var(--accent); }
+  .switch input:checked + span::after { transform: translateX(16px); }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip {
+    padding: 4px 10px; border-radius: 12px; font-size: 11px;
+    border: 1px solid var(--panel-border); cursor: pointer;
+    background: transparent; color: var(--muted);
+    transition: all .15s;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .chip .chip-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: currentColor; opacity: 0.85;
+  }
+  /* state-on = visible; state-dim = faded in view; state-hidden = removed from view */
+  .chip.state-on  { color: var(--text); }
+  .chip.state-on.bronze    { background: rgba(205,127,50,0.28);  border-color: #cd7f32; color: #f0b87a; }
+  .chip.state-on.transform { background: rgba(139,92,246,0.28); border-color: #8b5cf6; color: #c4b5fd; }
+  .chip.state-on.silver    { background: rgba(216,221,230,0.22); border-color: #d8dde6; color: #e6e9f2; }
+  .chip.state-on.gold      { background: rgba(255,213,74,0.28); border-color: #ffd54a; color: #ffd97a; }
+  .chip.state-dim {
+    background: transparent; color: var(--muted);
+    border-color: var(--panel-border);
+  }
+  .chip.state-dim .chip-dot { background: var(--muted); opacity: 0.55; }
+  .chip.state-hidden {
+    background: transparent; color: var(--muted);
+    border-color: var(--panel-border);
+    opacity: 0.55;
+  }
+  .chip.state-hidden .chip-label { text-decoration: line-through; opacity: 0.9; }
+  .chip.state-hidden .chip-dot {
+    background: transparent; border: 1px solid var(--muted); opacity: 0.5;
+  }
+
+  /* ── guided tour (after intro dismissal) ─────────────────────────── */
+  #tour-overlay {
+    position: fixed; inset: 0; z-index: 95;
+    pointer-events: auto;   /* capture all clicks → background is disabled during the tour */
+    display: none;
+  }
+  #tour-overlay.show { display: block; }
+  #tour-spotlight {
+    position: fixed;
+    border-radius: 14px;
+    box-shadow:
+      0 0 0 9999px rgba(10, 25, 41, 0.62),
+      0 0 0 2px rgba(19, 179, 199, 0.9),
+      0 0 32px rgba(19, 179, 199, 0.45);
+    transition: left .4s cubic-bezier(.4,0,.2,1),
+                top .4s cubic-bezier(.4,0,.2,1),
+                width .4s cubic-bezier(.4,0,.2,1),
+                height .4s cubic-bezier(.4,0,.2,1),
+                border-radius .4s ease;
+    pointer-events: none;
+  }
+  @keyframes tour-pulse {
+    0%,100% { outline: 0 solid rgba(19,179,199,0.0); }
+    50%     { outline: 8px solid rgba(19,179,199,0.18); }
+  }
+  #tour-spotlight.pulse { animation: tour-pulse 2s ease-in-out infinite; }
+  #tour-popup {
+    position: fixed; width: 320px; max-width: calc(100% - 32px);
+    background: rgba(13, 34, 54, 0.96);
+    border: 1px solid rgba(19, 179, 199, 0.32);
+    border-radius: 14px;
+    padding: 16px 18px 14px;
+    color: var(--text);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.55), 0 0 0 5px rgba(19,179,199,0.06);
+    pointer-events: auto;
+    transition: left .4s cubic-bezier(.4,0,.2,1),
+                top .4s cubic-bezier(.4,0,.2,1),
+                opacity .25s ease;
+    backdrop-filter: blur(10px);
+  }
+  .tour-step-num {
+    font-size: 10px; letter-spacing: 0.22em; color: #13b3c7;
+    margin-bottom: 6px;
+  }
+  #tour-title {
+    margin: 0 0 6px; font-size: 15px; font-weight: 600;
+    color: #fff;
+  }
+  #tour-body {
+    margin: 0; font-size: 12.5px; line-height: 1.55;
+    color: #b9cfd9;
+  }
+  .tour-actions {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 14px;
+  }
+  #tour-skip {
+    background: transparent; border: 0; color: #6c8da3;
+    font-size: 11px; cursor: pointer; padding: 4px 0;
+    text-decoration: underline; text-decoration-color: transparent;
+    transition: color .15s, text-decoration-color .15s;
+  }
+  #tour-skip:hover { color: #e4f3f7; text-decoration-color: #6c8da3; }
+  #tour-next {
+    background: linear-gradient(135deg, #13b3c7, #5dd39e);
+    color: #0a1929; border: 0;
+    border-radius: 10px; padding: 7px 16px;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+    box-shadow: 0 6px 18px rgba(19,179,199,0.32);
+    transition: filter .12s, transform .1s;
+  }
+  #tour-next:hover  { filter: brightness(1.08); }
+  #tour-next:active { transform: translateY(1px); }
+
+  /* arrow tip pointing from popup toward spotlight */
+  .tour-arrow {
+    position: absolute; width: 12px; height: 12px;
+    background: rgba(13, 34, 54, 0.96);
+    border: 1px solid rgba(19, 179, 199, 0.32);
+    transform: rotate(45deg);
+  }
+  .tour-arrow.from-top    { top: -7px; left: 50%; margin-left: -6px;
+                            border-right: 0; border-bottom: 0; }
+  .tour-arrow.from-bottom { bottom: -7px; left: 50%; margin-left: -6px;
+                            border-left: 0; border-top: 0; }
+  .tour-arrow.from-left   { left: -7px; top: 50%; margin-top: -6px;
+                            border-right: 0; border-top: 0; }
+  .tour-arrow.from-right  { right: -7px; top: 50%; margin-top: -6px;
+                            border-left: 0; border-bottom: 0; }
+  .tour-arrow.hidden      { display: none; }
+
+  /* ── intro overlay (on page load) ────────────────────────────────── */
+  #intro-overlay {
+    position: fixed; inset: 0;
+    z-index: 100;
+    display: grid; place-items: center;
+    overflow: hidden;
+    background: rgba(10, 25, 41, 0.55);
+    backdrop-filter: blur(3px);
+    opacity: 1;
+    transition: opacity .6s ease, backdrop-filter .6s ease;
+  }
+  #intro-overlay.hide {
+    opacity: 0;
+    pointer-events: none;
+    backdrop-filter: blur(0);
+  }
+  .cloud {
+    position: absolute; border-radius: 50%;
+    filter: blur(80px); pointer-events: none;
+  }
+  .cloud-1 {
+    width: 720px; height: 720px;
+    background: radial-gradient(circle, rgba(19,179,199,0.55) 0%, rgba(19,179,199,0) 70%);
+    top: -180px; left: -200px;
+    animation: drift1 22s ease-in-out infinite alternate;
+  }
+  .cloud-2 {
+    width: 820px; height: 820px;
+    background: radial-gradient(circle, rgba(93,211,158,0.4) 0%, rgba(93,211,158,0) 70%);
+    bottom: -200px; right: -240px;
+    animation: drift2 26s ease-in-out infinite alternate;
+  }
+  .cloud-3 {
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(228,243,247,0.32) 0%, rgba(228,243,247,0) 70%);
+    top: 20%; left: 25%;
+    animation: drift3 18s ease-in-out infinite alternate;
+  }
+  .cloud-4 {
+    width: 540px; height: 540px;
+    background: radial-gradient(circle, rgba(19,179,199,0.3) 0%, rgba(19,179,199,0) 70%);
+    bottom: 10%; left: 10%;
+    animation: drift4 20s ease-in-out infinite alternate;
+  }
+  .cloud-5 {
+    width: 480px; height: 480px;
+    background: radial-gradient(circle, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0) 70%);
+    top: 5%; right: 18%;
+    animation: drift5 24s ease-in-out infinite alternate;
+  }
+  @keyframes drift1 { from { transform: translate(-6%, -4%); } to { transform: translate(8%, 6%); } }
+  @keyframes drift2 { from { transform: translate(6%, 6%);   } to { transform: translate(-8%, -4%); } }
+  @keyframes drift3 { from { transform: translate(0, 0);     } to { transform: translate(12%, 8%); } }
+  @keyframes drift4 { from { transform: translate(-4%, 0);   } to { transform: translate(10%, -6%); } }
+  @keyframes drift5 { from { transform: translate(0, 0);     } to { transform: translate(-10%, 8%); } }
+
+  .intro-card {
+    position: relative; z-index: 1;
+    background: rgba(13, 34, 54, 0.94);
+    border: 1px solid rgba(19, 179, 199, 0.35);
+    border-radius: 20px;
+    padding: 40px 44px 32px;
+    max-width: 580px;
+    width: calc(100% - 48px);
+    text-align: center;
+    box-shadow:
+      0 30px 80px rgba(0, 0, 0, 0.45),
+      0 0 0 5px rgba(19, 179, 199, 0.08),
+      0 0 80px rgba(19, 179, 199, 0.18);
+    color: #e4f3f7;
+    backdrop-filter: blur(14px);
+    animation: card-in .6s cubic-bezier(.2,.7,.2,1) both;
+  }
+  @keyframes card-in {
+    from { transform: translateY(14px); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+  }
+  .intro-eyebrow {
+    font-size: 11px; letter-spacing: 0.22em;
+    color: #13b3c7; margin-bottom: 14px;
+  }
+  .intro-card h2 {
+    margin: 0 0 22px; font-size: 26px; font-weight: 600;
+    line-height: 1.2; letter-spacing: -0.01em; color: #fff;
+  }
+  .intro-quote {
+    font-size: 15px; line-height: 1.7; margin: 0;
+    color: #b9cfd9; font-style: italic;
+    position: relative; padding: 0 8px;
+  }
+  .intro-quote::before, .intro-quote::after {
+    color: rgba(19, 179, 199, 0.5); font-size: 22px;
+    font-family: Georgia, serif; line-height: 0; vertical-align: -0.5em;
+  }
+  .intro-quote::before { content: '“'; margin-right: 4px; }
+  .intro-quote::after  { content: '”'; margin-left: 4px; }
+  .intro-presenter {
+    font-size: 12px; letter-spacing: 0.05em;
+    color: #6c8da3; margin-top: 20px;
+  }
+  .intro-presenter b { color: #b9cfd9; font-weight: 500; }
+  .intro-continue {
+    margin-top: 26px;
+    background: linear-gradient(135deg, #13b3c7, #5dd39e);
+    color: #0a1929; border: 0;
+    border-radius: 14px;
+    padding: 11px 26px; font-size: 13px; font-weight: 600;
+    cursor: pointer; letter-spacing: 0.02em;
+    transition: transform .12s, filter .12s, box-shadow .15s;
+    box-shadow: 0 6px 24px rgba(19, 179, 199, 0.35);
+  }
+  .intro-continue:hover  { filter: brightness(1.08); transform: translateY(-1px); }
+  .intro-continue:active { transform: translateY(0); filter: brightness(0.96); }
+
+  /* ── status hint ─────────────────────────────────────────────────── */
+  #status-hint {
+    position: absolute; bottom: 12px; left: 16px; z-index: 5;
+    font-size: 11px; color: var(--muted);
+    background: rgba(5,6,13,0.6); padding: 4px 10px; border-radius: 10px;
+  }
+
+  /* ── tree edges ─────────────────────────────────────────────────── */
+  .edge {
+    fill: none; stroke-width: 1.5;
+    opacity: 0.55;
+  }
+  .edge-label {
+    font-size: 10px; fill: var(--muted);
+    font-family: var(--mono);
+    pointer-events: none;
+  }
+  .node-label {
+    fill: var(--text); font-size: 11px;
+    font-family: -apple-system, system-ui, sans-serif;
+    text-anchor: middle;
+    pointer-events: none;
+  }
+  .node-id {
+    fill: var(--muted); font-size: 9px;
+    font-family: var(--mono);
+    text-anchor: middle;
+    pointer-events: none;
+  }
+  .node circle { cursor: pointer; transition: filter .15s; }
+  .node circle:hover { filter: brightness(1.3); }
+
+  /* sparkle ring around anchor */
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .sparkle { transform-origin: center; animation: spin 8s linear infinite; }
+  .sparkle line { stroke-width: 2; stroke-linecap: round; }
+
+  /* pulse dot on edges */
+  @keyframes pulse-flow { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+
+  /* ── view header (small, top of tree) ────────────────────────────── */
+  #tree-header {
+    position: absolute; top: 70px; left: 50%; transform: translateX(-50%);
+    z-index: 8; font-size: 13px; color: var(--muted);
+    background: var(--panel); border: 1px solid var(--panel-border);
+    border-radius: 14px; padding: 6px 14px;
+    pointer-events: none; display: none;
+  }
+  #tree-header.show { display: block; }
+  #tree-header b { color: var(--text); font-family: var(--mono); }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- TOP BAR -->
+  <div id="topbar">
+    <button class="icon-btn" id="user-btn" title="Account">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg>
+    </button>
+    <div id="search-wrap">
+      <input id="search" type="text" autocomplete="off" placeholder="Search planet by ID or hash…  e.g. T-GMS-BC-4BC2" />
+      <span id="search-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </span>
+    </div>
+    <div id="spacer"></div>
+    <button class="icon-btn" id="menu-btn" title="Options">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </div>
+
+  <div id="back-chip">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+    Back to galaxy
+  </div>
+
+  <div id="tree-header"></div>
+
+  <!-- GALAXY VIEW (3D) -->
+  <div id="galaxy"></div>
+
+  <!-- GALAXY VIEW (2D) -->
+  <div id="galaxy2d"></div>
+
+  <!-- TREE VIEW -->
+  <div id="tree"></div>
+
+  <!-- 3D/2D toggle -->
+  <div id="view-toggle">
+    <span class="hint">VIEW</span>
+    <button id="toggle-3d" class="on">3D</button>
+    <button id="toggle-2d">2D</button>
+  </div>
+
+  <!-- 2D scroll-hint overlay (only shown in 2D galaxy view) -->
+  <div id="scroll-overlay">
+    <div id="scroll-fade-top"></div>
+    <div id="scroll-fade-bottom"></div>
+    <div id="scroll-hint-bottom" class="scroll-hint">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+      more below — drag or scroll
+    </div>
+  </div>
+
+  <!-- 2D zoom controls -->
+  <div id="zoom-ctrl">
+    <button id="zoom-out" title="Zoom out">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/></svg>
+    </button>
+    <span class="readout" id="zoom-pct">100%</span>
+    <button id="zoom-in" title="Zoom in">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+    <button id="zoom-fit" title="Fit to screen">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/></svg>
+    </button>
+  </div>
+
+  <!-- TOOLTIP -->
+  <div id="tooltip"></div>
+
+  <!-- LEFT PANEL (theme + background color) -->
+  <div id="left-panel"></div>
+
+  <!-- RIGHT PANEL (info/options) -->
+  <div id="right-panel"></div>
+
+  <div id="status-hint">3D: drag to rotate · 2D: drag to pan, scroll to zoom · Click a planet for details · Toggle 3D/2D bottom-right</div>
+
+  <!-- GUIDED TOUR -->
+  <div id="tour-overlay">
+    <div id="tour-spotlight"></div>
+    <div id="tour-popup">
+      <div class="tour-step-num">STEP 1</div>
+      <h3 id="tour-title">…</h3>
+      <p id="tour-body">…</p>
+      <div class="tour-actions">
+        <button id="tour-skip">Skip tour</button>
+        <button id="tour-next">Next →</button>
+      </div>
+      <div class="tour-arrow hidden"></div>
+    </div>
+  </div>
+
+  <!-- INTRO OVERLAY -->
+  <div id="intro-overlay">
+    <div class="cloud cloud-1"></div>
+    <div class="cloud cloud-2"></div>
+    <div class="cloud cloud-3"></div>
+    <div class="cloud cloud-4"></div>
+    <div class="cloud cloud-5"></div>
+    <div class="intro-card">
+      <div class="intro-eyebrow">LINEAGE UI</div>
+      <h2>Why we're building this</h2>
+      <p class="intro-quote">I have some output from our pipeline. I ask 'where did this come from?'. The lineage object allows me to follow back to all ancestors, back to bronze, to know the full tree and transformations applied to get there.</p>
+      <div class="intro-presenter">demo present by <b>Bill</b></div>
+      <button class="intro-continue" id="intro-continue">Explore the lineage →</button>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass }      from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass }      from 'three/addons/postprocessing/OutputPass.js';
+
+/* ════════════════════════════════════════════════════════════════════
+   1. REAL DATA  —  UrbanLogiq pipelines (see REAL-EXAMPLES.md)
+   ════════════════════════════════════════════════════════════════════
+   Seven pipelines:
+     A · DSS — San José capital-project scoring   (sj-dss)
+     B · GMS — BC infrastructure hazard scoring   (gms-demo)
+     C · PAUL — Edmonton parking accessibility    (parking-edmonton)
+     D · TIA — Nanaimo traffic impact analysis    (nanaimo-tia)
+     E · SoilGrids WCS ingestion (silver feeds B) (ingestion-auto)
+     F · Burnaby childcare need index             (burnaby-civic)
+     G · Coquitlam TAS×ICBC crash conflation      (coquitlam-traffic)
+   ════════════════════════════════════════════════════════════════════ */
+const PLANETS = [
+  // ── Pipeline A · DSS — San José ─────────────────────────────────────
+  { id: 'B-PROJ-P1-AC8F', type: 'bronze', name: 'Capital Project P1',
+    metadata: {
+      source_id: 'sj-capital-projects', source_url: 'thor://catalog/sj-dss/project_P1',
+      format: 'json', namespace: 'sj-dss', owner: 'planning@sj.gov',
+      content_hash: 'sha256:aaa1f4…', fetch_mode: 'proactive',
+    },
+    parents: [], children: ['T-DSS-SJ-4E0A'] },
+  { id: 'B-PROJ-P2-DE52', type: 'bronze', name: 'Capital Project P2',
+    metadata: {
+      source_id: 'sj-capital-projects', source_url: 'thor://catalog/sj-dss/project_P2',
+      format: 'json', namespace: 'sj-dss', owner: 'planning@sj.gov',
+      content_hash: 'sha256:bbb20e…', fetch_mode: 'proactive',
+    },
+    parents: [], children: ['T-DSS-SJ-4E0A'] },
+  { id: 'B-OSM-SJ-71B4', type: 'bronze', name: 'OSM Network (San José)',
+    metadata: {
+      source_id: 'osm-network', source_url: 'download.geofabrik.de/.../california-latest.shp.zip',
+      format: 'shp_zip', namespace: 'sj-dss', owner: 'ingestion-auto',
+      content_hash: 'sha256:ccc15a…', fetch_mode: 'proactive',
+      spatial_extent: 'AOI: City of San José',
+    },
+    parents: [], children: ['T-DSS-SJ-4E0A'] },
+  { id: 'B-CEN-TR-9C20', type: 'bronze', name: 'Census Tracts (Santa Clara)',
+    metadata: {
+      source_id: 'census-tracts', source_url: 'data.census.gov/tracts/CA',
+      format: 'shp_zip', namespace: 'sj-dss', owner: 'ingestion-auto',
+      content_hash: 'sha256:ddd02b…', fetch_mode: 'proactive',
+    },
+    parents: [], children: ['T-DSS-SJ-4E0A'] },
+  { id: 'T-DSS-SJ-4E0A', type: 'transform', name: 'DSS — basket scoring (San José)',
+    metadata: {
+      namespace: 'sj-dss', model_slug: 'sj-dss',
+      transform_id: 'dss-go', transform_version: '0.4.2',
+      model_uuid: '01927fa0-3ac1-7e91-9d8b-dss-go-42',
+      'producer.model': 'gitlab.y.urbanlogiq.com/UrbanLogiq/dssv2 @ abc999',
+      'producer.builder': 'gitlab.y.urbanlogiq.com/UrbanLogiq/ul-datarefinery @ ed1a752a',
+      container_image_digest: 'sha256:abcdef…',
+      runtime: '~52s (7 projects)', model_lineage_kind: 'reuse',
+      worklog_ref: '01abf3…@worklog-c1', owner: 'paul@urbanlogiq.com',
+      lastRun: '2026-05-20 10:03Z',
+    },
+    parents: ['B-PROJ-P1-AC8F','B-PROJ-P2-DE52','B-OSM-SJ-71B4','B-CEN-TR-9C20'],
+    children: ['S-BSKT-9F3E'] },
+  { id: 'S-BSKT-9F3E', type: 'silver', name: 'Basket Score (sj-dss)',
+    metadata: {
+      namespace: 'sj-dss', dataset_id: 'basket-score', version_id: 'v-abc12345',
+      schema: 'silver.sj_dss.basket_score', rows: 7, size: '14 KB',
+      schema_validation_passed: true, validation_errors: '—',
+      platform_stream_ref: '01abf4…@silver-c1', silver_manifest_ref: 'manifest-c1',
+      owner: 'paul@urbanlogiq.com', updated: '2026-05-20 10:03Z',
+    },
+    parents: ['T-DSS-SJ-4E0A'], children: ['G-DSS-KPI-A720'] },
+  { id: 'G-DSS-KPI-A720', type: 'gold', name: 'San José DSS — KPI Dashboard',
+    metadata: {
+      namespace: 'sj-dss', surface: 'dashboard:sj-dss-kpis',
+      consumers: 'San José planning, public works',
+      description: 'Project-level KPIs and metrics (per Paul Lalonde: "the KPIs become gold")',
+      owner: 'paul@urbanlogiq.com',
+    },
+    parents: ['S-BSKT-9F3E'], children: [] },
+
+  // ── Pipeline B · GMS — BC infrastructure hazard scoring ─────────────
+  { id: 'B-OSM-BC-7BC9', type: 'bronze', name: 'Geofabrik OSM (BC)',
+    metadata: {
+      source_id: 'geofabrik-osm-bc',
+      source_url: 'download.geofabrik.de/.../british-columbia-latest-free.shp.zip',
+      format: 'shp_zip', namespace: 'gms-demo', owner: 'ingestion-auto',
+      content_hash: 'sha256:7bc9f2…', fetch_mode: 'proactive',
+      layers: 'gis_osm_roads_free_1, _railways_free_1, _buildings_a_free_1',
+    },
+    parents: [], children: ['T-GMS-BC-4BC2'] },
+  { id: 'B-DEM-CO-3F18', type: 'bronze', name: 'COP30 DEM (BC AOI)',
+    metadata: {
+      source_id: 'dem-cop30',
+      source_url: 'portal.opentopography.org/API/globaldem?demtype=COP30',
+      format: 'geotiff', namespace: 'gms-demo', owner: 'ingestion-auto',
+      content_hash: 'sha256:3f180a…', fetch_mode: 'demand_driven',
+      resolution: '30m', spatial_extent: 'BC, Canada',
+    },
+    parents: [], children: ['T-GMS-BC-4BC2'] },
+  { id: 'B-ECC-CL-8D2E', type: 'bronze', name: 'ECCC Climate Stations',
+    metadata: {
+      source_id: 'eccc-climate-stations',
+      source_url: 'api.weather.gc.ca/collections/climate-stations/items',
+      format: 'geojson', namespace: 'gms-demo', owner: 'ingestion-auto',
+      content_hash: 'sha256:8d2e4c…', fetch_mode: 'demand_driven',
+    },
+    parents: [], children: ['T-GMS-BC-4BC2'] },
+  { id: 'B-HYD-OSM-22A1', type: 'bronze', name: 'OSM Hydrology (derived)',
+    metadata: {
+      source_id: 'osm-hydrology', source_url: 'derived://geofabrik-osm-bc',
+      format: 'gpkg', namespace: 'gms-demo', owner: 'ingestion-auto',
+      content_hash: 'sha256:22a1bd…', fetch_mode: 'proactive',
+    },
+    parents: [], children: ['T-GMS-BC-4BC2'] },
+  { id: 'B-CEN-CD-5F09', type: 'bronze', name: 'StatCan Census Subdivisions',
+    metadata: {
+      source_id: 'census-cd',
+      source_url: 'statcan.gc.ca/.../lcsd000b21a_e.zip',
+      format: 'shp_zip', namespace: 'gms-demo', owner: 'ingestion-auto',
+      content_hash: 'sha256:5f0944…', fetch_mode: 'proactive',
+    },
+    parents: [], children: ['T-GMS-BC-4BC2'] },
+  { id: 'T-GMS-BC-4BC2', type: 'transform', name: 'GMS — BC hazard scoring',
+    metadata: {
+      namespace: 'gms-demo', model_slug: 'gms4-bc',
+      transform_id: 'gms-byom', transform_version: '1.0.0',
+      model_uuid: '01927fa0-3ac1-7e91-9d8b-gms4-bc',
+      'producer.model': 'gitlab.y.urbanlogiq.com/UrbanLogiq/gms @ 4bc2a8',
+      'producer.builder': 'gitlab.y.urbanlogiq.com/UrbanLogiq/ul-datarefinery @ ed1a752a',
+      container_image_digest: 'sha256:4bc2a8…',
+      runtime: '~4m (BC AOI, 194 features)', model_lineage_kind: 'reuse',
+      description: 'Flood / landslide / wildfire / seismic / coastal / avalanche / permafrost scoring',
+      owner: 'mark@urbanlogiq.com', lastRun: '2026-05-22 17:14Z',
+    },
+    parents: ['B-OSM-BC-7BC9','B-DEM-CO-3F18','B-ECC-CL-8D2E','B-HYD-OSM-22A1','B-CEN-CD-5F09','S-SOIL-7A91'],
+    children: ['S-HZ-BC-3F14'] },
+  { id: 'S-HZ-BC-3F14', type: 'silver', name: 'BC Infrastructure Hazard Scores',
+    metadata: {
+      namespace: 'gms-demo', dataset_id: 'bc-infrastructure-hazard-scores',
+      version_id: 'v-3f14e9',
+      schema: 'silver.gms.bc_hazard_scores', rows: 194, size: '8.6 MB',
+      schema_validation_passed: true, validation_errors: '—',
+      columns: 'flood_mean_risk, landslide_mean_risk, wildfire_mean_risk, combined_mean_risk',
+      artifact: 'GeoRisk4_runs/<run_id>/features/',
+      owner: 'mark@urbanlogiq.com', updated: '2026-05-22 17:18Z',
+    },
+    parents: ['T-GMS-BC-4BC2'], children: ['G-GMS-UI-A7F2'] },
+  { id: 'G-GMS-UI-A7F2', type: 'gold', name: 'GMS Streamlit Explorer',
+    metadata: {
+      namespace: 'gms-demo', surface: 'streamlit (gms/api.py:148-262)',
+      consumers: 'paul, mark, herman',
+      queries: 'roads > 70 / roads flood > 60 / top 100 buildings',
+      visualization: 'Folium + MapBox',
+      owner: 'mark@urbanlogiq.com',
+    },
+    parents: ['S-HZ-BC-3F14'], children: [] },
+
+  // ── Pipeline E · SoilGrids WCS ingestion (silver feeds B) ───────────
+  { id: 'B-SOL-RW-1E66', type: 'bronze', name: 'SoilGrids WCS (raw)',
+    metadata: {
+      source_id: 'soilgrids-bdod', source_url: 'maps.isric.org/mapserv',
+      source_type: 'ogc_wcs (WCS 2.0.1)',
+      coverages: 'bdod_0-5cm_Q0.5, bdod_5-15cm_Q0.5',
+      format: 'geotiff', namespace: 'ingestion-auto', owner: 'ingestion-auto',
+      content_hash: 'sha256:1e66f0…', fetch_mode: 'demand_driven',
+      units: 'cg/cm³ (bulk density, median)',
+    },
+    parents: [], children: ['T-WCS-12C4'] },
+  { id: 'T-WCS-12C4', type: 'transform', name: 'WCS fetch — reproject + clip',
+    metadata: {
+      namespace: 'ingestion-auto', model_slug: 'wcs-fetch',
+      transform_id: 'wcs-fetch', transform_version: '0.2.1',
+      description: 'Fetch WCS coverage, reproject to AOI CRS (EPSG:3005), resample to 30m, clip',
+      'producer.builder': 'gitlab.y.urbanlogiq.com/UrbanLogiq/ul-datarefinery @ ed1a752a',
+      runtime: '~18s', model_lineage_kind: 'reuse',
+      owner: 'ingestion-auto', lastRun: '2026-05-22 17:08Z',
+    },
+    parents: ['B-SOL-RW-1E66'], children: ['S-SOIL-7A91'] },
+  { id: 'S-SOIL-7A91', type: 'silver', name: 'Soil Bulk Density (30m, BC)',
+    metadata: {
+      namespace: 'ingestion-auto', dataset_id: 'soil-bulk-density',
+      version_id: 'v-7a91c8',
+      schema: 'silver.soil.bulk_density',
+      schema_validation_passed: true, validation_errors: '—',
+      format: 'geotiff (deflate, tiled)', nodata: -9999.0, crs: 'EPSG:3005',
+      resolution: '30m', size: '142 MB',
+      owner: 'ingestion-auto', updated: '2026-05-22 17:09Z',
+      consumed_by: 'gms-demo (cross-pipeline)',
+    },
+    parents: ['T-WCS-12C4'], children: ['T-GMS-BC-4BC2'] },
+
+  // ── Pipeline C · PAUL — Edmonton parking accessibility ──────────────
+  { id: 'B-PRK-CQ-8B27', type: 'bronze', name: 'Coquitlam Parking Lots',
+    metadata: {
+      source_id: 'ca_coquitlam_aoi_parking_lots',
+      source_url: 'conf/input/ca_coquitlam_aoi_parking_lots.yml',
+      format: 'geojson', namespace: 'parking-edmonton',
+      entity_type: 'T_PARKING_LOT', owner: 'data-platform',
+      content_hash: 'sha256:8b27e3…', fetch_mode: 'proactive',
+    },
+    parents: [], children: ['T-PAUL-ED-91BA'] },
+  { id: 'B-PRK-WH-4C9D', type: 'bronze', name: 'West Hollywood Meters',
+    metadata: {
+      source_id: 'us_weho_parking_meter',
+      source_url: 'conf/input/us_weho_parking_meter_parameters.yml',
+      format: 'csv', namespace: 'parking-edmonton', owner: 'data-platform',
+      content_hash: 'sha256:4c9d77…', fetch_mode: 'proactive',
+    },
+    parents: [], children: ['T-PAUL-ED-91BA'] },
+  { id: 'B-EDM-AOI-2F45', type: 'bronze', name: 'Edmonton AOI (paul_edmonton.ipynb)',
+    metadata: {
+      source_id: 'paul-edmonton-aoi', source_url: 'gms/paul_edmonton.ipynb',
+      format: 'inline', namespace: 'parking-edmonton', owner: 'paul@urbanlogiq.com',
+      content_hash: 'sha256:2f4501…', fetch_mode: 'proactive',
+      spatial_extent: 'AOI: (-113.8, 53.35, -113.2, 53.65) EPSG:4326',
+      grid: '100m analysis cells, 100m exposure window',
+    },
+    parents: [], children: ['T-PAUL-ED-91BA'] },
+  { id: 'T-PAUL-ED-91BA', type: 'transform', name: 'PAUL — Edmonton parking accessibility',
+    metadata: {
+      namespace: 'parking-edmonton', model_slug: 'paul-edmonton',
+      transform_id: 'parking-accessibility', transform_version: '0.1.0',
+      model_uuid: '01927fa0-3ac1-7e91-9d8b-paul-ed',
+      'producer.model': 'gitlab.y.urbanlogiq.com/UrbanLogiq/gms @ 91baf0',
+      runtime: '~2m 14s', model_lineage_kind: 'fork',
+      model_parent_uuid: '01927fa0-3ac1-7e91-9d8b-gms4-bc',
+      description: 'Forked from gms4-bc; adds parking-overlay accessibility scoring',
+      owner: 'paul@urbanlogiq.com', lastRun: '2026-05-19 14:42Z',
+    },
+    parents: ['B-PRK-CQ-8B27','B-PRK-WH-4C9D','B-EDM-AOI-2F45'],
+    children: ['S-PRK-ED-6D31'] },
+  { id: 'S-PRK-ED-6D31', type: 'silver', name: 'Edmonton Parking Accessibility',
+    metadata: {
+      namespace: 'parking-edmonton', dataset_id: 'parking-accessibility-edmonton',
+      version_id: 'v-6d31b2', schema: 'silver.parking.accessibility_edmonton',
+      schema_validation_passed: true, validation_errors: '—',
+      columns: 'proximity_score, availability_index, turnover_rate',
+      size: '6.1 MB', owner: 'paul@urbanlogiq.com', updated: '2026-05-19 14:45Z',
+    },
+    parents: ['T-PAUL-ED-91BA'], children: ['G-EDM-MAP-3A07'] },
+  { id: 'G-EDM-MAP-3A07', type: 'gold', name: 'Edmonton Parking Accessibility Map',
+    metadata: {
+      namespace: 'parking-edmonton', surface: 'map-deliverable',
+      consumers: 'Edmonton city planning',
+      description: 'Hex/grid accessibility score map; flag underserved zones',
+      owner: 'paul@urbanlogiq.com',
+    },
+    parents: ['S-PRK-ED-6D31'], children: [] },
+
+  // ── Pipeline D · TIA — Nanaimo traffic impact ───────────────────────
+  { id: 'B-LOC-OD-9E48', type: 'bronze', name: 'Locus OD Records (Nanaimo)',
+    metadata: {
+      source_id: 'locus-od-records-nanaimo', source_url: 'vendor://locus/od',
+      format: 'parquet', namespace: 'nanaimo-tia', owner: 'mark@urbanlogiq.com',
+      content_hash: 'sha256:9e48b1…', fetch_mode: 'proactive',
+      validator: 'Jason Lemp (Locus)',
+      fields: 'origin_zone_id, destination_zone_id, time_window (AM/PM/daily/hourly), mode, trip_volume, sample_size, date_range',
+    },
+    parents: [], children: ['T-TIA-NA-3F89'] },
+  { id: 'B-OSM-NA-7AC2', type: 'bronze', name: 'OSM Network (Nanaimo)',
+    metadata: {
+      source_id: 'osm-network', source_url: 'download.geofabrik.de/.../british-columbia-latest-free.shp.zip',
+      format: 'shp_zip', namespace: 'nanaimo-tia', owner: 'ingestion-auto',
+      content_hash: 'sha256:7ac23d…', fetch_mode: 'proactive',
+      spatial_extent: 'AOI: City of Nanaimo',
+    },
+    parents: [], children: ['T-TIA-NA-3F89'] },
+  { id: 'B-NA-BYL-2B71', type: 'bronze', name: 'Nanaimo Parking Bylaws',
+    metadata: {
+      source_id: 'nanaimo-parking-bylaws', source_url: 'nanaimo.ca/bylaws/parking',
+      format: 'pdf+structured', namespace: 'nanaimo-tia',
+      owner: 'jamie.rose@urbansystems.ca',
+      content_hash: 'sha256:2b71c4…', fetch_mode: 'proactive',
+    },
+    parents: [], children: ['T-TIA-NA-3F89'] },
+  { id: 'B-NA-DEV-5E03', type: 'bronze', name: 'Nanaimo Development Applications',
+    metadata: {
+      source_id: 'nanaimo-development-applications',
+      source_url: 'nanaimo.ca/dev-apps (100-page TIA PDFs)',
+      format: 'pdf', namespace: 'nanaimo-tia', owner: 'herman@urbanlogiq.com',
+      content_hash: 'sha256:5e03f9…', fetch_mode: 'demand_driven',
+    },
+    parents: [], children: ['T-TIA-NA-3F89'] },
+  { id: 'T-TIA-NA-3F89', type: 'transform', name: 'TIA — Nanaimo scenarios',
+    metadata: {
+      namespace: 'nanaimo-tia', model_slug: 'nanaimo-tia',
+      transform_id: 'tia-scenarios', transform_version: '0.3.0',
+      model_uuid: '01927fa0-3ac1-7e91-9d8b-tia-na',
+      'producer.model': 'gitlab.y.urbanlogiq.com/UrbanLogiq/tia @ 3f89a2',
+      runtime: '~6m 40s', model_lineage_kind: 'reuse',
+      description: 'Project / development scenarios → trip generation impact (auto/transit/walk/bike)',
+      owner: 'mark@urbanlogiq.com', lastRun: '2026-05-21 09:30Z',
+    },
+    parents: ['B-LOC-OD-9E48','B-OSM-NA-7AC2','B-NA-BYL-2B71','B-NA-DEV-5E03'],
+    children: ['S-TIA-NA-8D2A'] },
+  { id: 'S-TIA-NA-8D2A', type: 'silver', name: 'Nanaimo TIA Scenarios',
+    metadata: {
+      namespace: 'nanaimo-tia', dataset_id: 'nanaimo-tia-scenarios',
+      version_id: 'v-8d2af1', schema: 'silver.tia.nanaimo_scenarios',
+      schema_validation_passed: true, validation_errors: '—',
+      size: '24 MB', owner: 'mark@urbanlogiq.com', updated: '2026-05-21 09:37Z',
+    },
+    parents: ['T-TIA-NA-3F89'], children: ['G-TIA-CARD-1C50'] },
+  { id: 'G-TIA-CARD-1C50', type: 'gold', name: 'Nanaimo TIA Report Card',
+    metadata: {
+      namespace: 'nanaimo-tia', surface: 'report-card UI',
+      consumers: 'Nanaimo planning, USL (Dan Casey, Jamie Rose), developers',
+      description: 'Per-development-application TIA verdict; bylaw-aligned',
+      owner: 'mark@urbanlogiq.com',
+    },
+    parents: ['S-TIA-NA-8D2A'], children: [] },
+
+  // ── Pipeline F · Burnaby childcare need index ───────────────────────
+  { id: 'B-CEN-BB-4A62', type: 'bronze', name: 'Burnaby Census Tracts (2021)',
+    metadata: {
+      source_id: 'ca_burnaby_census_tracts',
+      source_url: 'conf/input/ca_burnaby_census_tracts.yml',
+      format: 'shp_zip', namespace: 'burnaby-civic', owner: 'data-platform',
+      content_hash: 'sha256:4a62d0…', fetch_mode: 'proactive',
+    },
+    parents: [], children: ['T-CCAR-BB-6B71'] },
+  { id: 'B-PAR-BB-7C13', type: 'bronze', name: 'Burnaby Legal Parcels',
+    metadata: {
+      source_id: 'ca_burnaby_legal_parcels',
+      source_url: 'conf/input/ca_burnaby_legal_parcels.yml',
+      format: 'geojson', namespace: 'burnaby-civic', owner: 'data-platform',
+      content_hash: 'sha256:7c13b8…', fetch_mode: 'proactive',
+    },
+    parents: [], children: ['T-CCAR-BB-6B71'] },
+  { id: 'B-CCS-BB-9F08', type: 'bronze', name: 'Burnaby Childcare Sites',
+    metadata: {
+      source_id: 'ca_burnaby_childcare_sites',
+      source_url: 'conf/input/ca_burnaby_childcare_sites_parameters.yml',
+      format: 'geojson (points)', namespace: 'burnaby-civic', owner: 'data-platform',
+      content_hash: 'sha256:9f08e2…', fetch_mode: 'proactive',
+    },
+    parents: [], children: ['T-CCAR-BB-6B71'] },
+  { id: 'B-POP-BB-2E5C', type: 'bronze', name: 'Burnaby Pop. Projection (0-12)',
+    metadata: {
+      source_id: 'ca_burnaby_children_0-12_projected_population',
+      source_url: 'conf/input/ca_burnaby_children_0-12_projected_population_parameters.yml',
+      format: 'csv', namespace: 'burnaby-civic', owner: 'data-platform',
+      content_hash: 'sha256:2e5c44…', fetch_mode: 'proactive',
+    },
+    parents: [], children: ['T-CCAR-BB-6B71'] },
+  { id: 'T-CCAR-BB-6B71', type: 'transform', name: 'Burnaby Childcare Accessibility',
+    metadata: {
+      namespace: 'burnaby-civic', model_slug: 'burnaby-childcare-accessibility',
+      transform_id: 'facility-catchment-analysis', transform_version: '0.1.0',
+      model_uuid: '01927fa0-3ac1-7e91-9d8b-ccar-bb',
+      'producer.model': 'gitlab.y.urbanlogiq.com/UrbanLogiq/civic-models @ 6b71d4',
+      runtime: '~58s', model_lineage_kind: 'reuse',
+      description: 'Distance-to-nearest-childcare × pop(0-12); flag underserved parcels',
+      owner: 'ella@urbanlogiq.com', lastRun: '2026-05-18 16:02Z',
+    },
+    parents: ['B-CEN-BB-4A62','B-PAR-BB-7C13','B-CCS-BB-9F08','B-POP-BB-2E5C'],
+    children: ['S-CCNI-BB-3D88'] },
+  { id: 'S-CCNI-BB-3D88', type: 'silver', name: 'Burnaby Childcare Need Index',
+    metadata: {
+      namespace: 'burnaby-civic', dataset_id: 'burnaby-childcare-need-index',
+      version_id: 'v-3d88a0', schema: 'silver.burnaby.childcare_need_index',
+      schema_validation_passed: true, validation_errors: '—',
+      columns: 'parcel_id, need_score, underserved (bool)',
+      size: '4.2 MB', owner: 'ella@urbanlogiq.com', updated: '2026-05-18 16:03Z',
+    },
+    parents: ['T-CCAR-BB-6B71'], children: ['G-BB-DASH-A14F'] },
+  { id: 'G-BB-DASH-A14F', type: 'gold', name: 'Burnaby Civic Dashboard',
+    metadata: {
+      namespace: 'burnaby-civic', surface: 'dashboard:burnaby-civic',
+      consumers: 'Burnaby planning, council briefings',
+      description: 'Underserved-area childcare map for municipal planners',
+      owner: 'ella@urbanlogiq.com',
+    },
+    parents: ['S-CCNI-BB-3D88'], children: [] },
+
+  // ── Pipeline G · Coquitlam TAS × ICBC crash conflation ──────────────
+  { id: 'B-TAS-CQ-8E7B', type: 'bronze', name: 'Coquitlam TAS Records',
+    metadata: {
+      source_id: 'coquitlam-tas-records',
+      source_url: 'coquitlam://traffic-accident-system',
+      format: 'csv', namespace: 'coquitlam-traffic', owner: 'arvin@urbanlogiq.com',
+      content_hash: 'sha256:8e7b1a…', fetch_mode: 'proactive',
+    },
+    parents: [], children: ['T-CONF-CQ-9F0C'] },
+  { id: 'B-ICB-CR-4D29', type: 'bronze', name: 'ICBC Crash Records',
+    metadata: {
+      source_id: 'icbc-crash-records', source_url: 'icbc://crash-feed',
+      format: 'csv', namespace: 'coquitlam-traffic', owner: 'arvin@urbanlogiq.com',
+      content_hash: 'sha256:4d2902…', fetch_mode: 'proactive',
+    },
+    parents: [], children: ['T-CONF-CQ-9F0C'] },
+  { id: 'B-OSM-CQ-1A50', type: 'bronze', name: 'OSM Network (Coquitlam)',
+    metadata: {
+      source_id: 'osm-network', source_url: 'download.geofabrik.de/.../british-columbia-latest-free.shp.zip',
+      format: 'shp_zip', namespace: 'coquitlam-traffic', owner: 'ingestion-auto',
+      content_hash: 'sha256:1a50c7…', fetch_mode: 'proactive',
+      spatial_extent: 'AOI: City of Coquitlam',
+    },
+    parents: [], children: ['T-CONF-CQ-9F0C'] },
+  { id: 'T-CONF-CQ-9F0C', type: 'transform', name: 'TAS × ICBC Record Conflation',
+    metadata: {
+      namespace: 'coquitlam-traffic', model_slug: 'tas-icbc-conflation',
+      transform_id: 'record-conflation', transform_version: '0.2.0',
+      model_uuid: '01927fa0-3ac1-7e91-9d8b-conf-cq',
+      'producer.model': 'gitlab.y.urbanlogiq.com/UrbanLogiq/conflation @ 9f0c11',
+      runtime: '~3m 22s', model_lineage_kind: 'reuse',
+      description: 'Unify ICBC (broad) + municipal TAS (detailed) crash records via OSM snapping + temporal dedup',
+      owner: 'neville@urbanlogiq.com', lastRun: '2026-05-15 11:18Z',
+      context: 'Greenlight Year-2 deliverable; baked into Coquitlam subscription renewal',
+    },
+    parents: ['B-TAS-CQ-8E7B','B-ICB-CR-4D29','B-OSM-CQ-1A50'],
+    children: ['S-CC-CQ-5B82'] },
+  { id: 'S-CC-CQ-5B82', type: 'silver', name: 'Coquitlam Conflated Crashes',
+    metadata: {
+      namespace: 'coquitlam-traffic', dataset_id: 'coquitlam-conflated-crashes',
+      version_id: 'v-5b82e4', schema: 'silver.coquitlam.conflated_crashes',
+      schema_validation_passed: true, validation_errors: '—',
+      columns: 'crash_id, sources[], dedup_key, road_id, geometry',
+      size: '11 MB', owner: 'neville@urbanlogiq.com', updated: '2026-05-15 11:21Z',
+    },
+    parents: ['T-CONF-CQ-9F0C'], children: ['G-CQ-SAFE-2D77'] },
+  { id: 'G-CQ-SAFE-2D77', type: 'gold', name: 'Coquitlam Safety Dashboard',
+    metadata: {
+      namespace: 'coquitlam-traffic', surface: 'dashboard:coquitlam-safety',
+      consumers: 'Coquitlam traffic ops, ICBC',
+      description: 'Crash hotspots + intervention candidates (Greenlight Y2)',
+      owner: 'neville@urbanlogiq.com',
+    },
+    parents: ['S-CC-CQ-5B82'], children: [] },
+
+  // ── Pipeline H · Vancouver 15-Minute Neighborhood Index (imaginary) ──
+  //   Multi-stage composite: 2 bronze → model → silver  (walkability)
+  //                          3 bronze → model → silver  (accessibility)
+  //              both silvers → composite model → gold
+  //
+  //   ⚠ Every planet in this pipeline is fabricated for demo purposes;
+  //     the (imaginary) tag in `name` makes that explicit on the canvas.
+
+  // Stage 1a — Walkability (2 bronze)
+  { id: 'B-PED-CT-A111', type: 'bronze', name: 'Pedestrian Counts (Vancouver) (imaginary)',
+    metadata: {
+      source_id: 'van-pedestrian-counts',
+      source_url: 'opendata.vancouver.ca/pedestrian-counts',
+      format: 'csv', namespace: '15min-vancouver', owner: 'data-platform',
+      content_hash: 'sha256:a111ce…', fetch_mode: 'proactive',
+      description: 'Hourly pedestrian counts at ~120 instrumented intersections',
+      tag: '(imaginary)',
+    },
+    parents: [], children: ['T-WALK-F666'] },
+  { id: 'B-SDW-IN-B222', type: 'bronze', name: 'Sidewalk Inventory (Vancouver) (imaginary)',
+    metadata: {
+      source_id: 'van-sidewalk-inventory',
+      source_url: 'conf/input/ca_vancouver_sidewalks.yml',
+      format: 'geojson', namespace: '15min-vancouver', owner: 'data-platform',
+      content_hash: 'sha256:b222af…', fetch_mode: 'proactive',
+      description: 'Linestring sidewalk segments with width + condition rating',
+      tag: '(imaginary)',
+    },
+    parents: [], children: ['T-WALK-F666'] },
+
+  // Stage 1b — Accessibility (3 bronze)
+  { id: 'B-TRN-ST-C333', type: 'bronze', name: 'Transit Stops (TransLink) (imaginary)',
+    metadata: {
+      source_id: 'translink-stops',
+      source_url: 'translink.ca/gtfs/stops.txt',
+      format: 'gtfs', namespace: '15min-vancouver', owner: 'data-platform',
+      content_hash: 'sha256:c333d4…', fetch_mode: 'proactive',
+      description: 'GTFS stop locations + route frequency aggregates',
+      tag: '(imaginary)',
+    },
+    parents: [], children: ['T-ACCS-G777'] },
+  { id: 'B-BIK-NW-D444', type: 'bronze', name: 'Bike Network (Vancouver) (imaginary)',
+    metadata: {
+      source_id: 'van-bike-network',
+      source_url: 'opendata.vancouver.ca/bikeways',
+      format: 'geojson', namespace: '15min-vancouver', owner: 'data-platform',
+      content_hash: 'sha256:d4440b…', fetch_mode: 'proactive',
+      description: 'AAA-classified cycling network (protected / shared / mixed)',
+      tag: '(imaginary)',
+    },
+    parents: [], children: ['T-ACCS-G777'] },
+  { id: 'B-LND-US-E555', type: 'bronze', name: 'Land Use Mix (Vancouver) (imaginary)',
+    metadata: {
+      source_id: 'van-zoning-land-use',
+      source_url: 'opendata.vancouver.ca/zoning',
+      format: 'geojson', namespace: '15min-vancouver', owner: 'data-platform',
+      content_hash: 'sha256:e555f2…', fetch_mode: 'proactive',
+      description: 'Parcel-level land-use categories: residential / commercial / civic / mixed',
+      tag: '(imaginary)',
+    },
+    parents: [], children: ['T-ACCS-G777'] },
+
+  // Stage 1a — Walkability transform + silver
+  { id: 'T-WALK-F666', type: 'transform', name: 'Walkability Scoring (imaginary)',
+    metadata: {
+      namespace: '15min-vancouver', model_slug: 'walkability-scoring',
+      transform_id: 'walkability', transform_version: '0.1.0',
+      model_uuid: '01927fa0-3ac1-7e91-9d8b-walk-vc',
+      'producer.model': 'gitlab.y.urbanlogiq.com/UrbanLogiq/civic-models @ f666a1',
+      runtime: '~1m 12s', model_lineage_kind: 'reuse',
+      description: 'Combines pedestrian density with sidewalk continuity to score every 100m grid cell',
+      owner: 'paul@urbanlogiq.com', lastRun: '2026-05-23 14:22Z',
+      tag: '(imaginary)',
+    },
+    parents: ['B-PED-CT-A111', 'B-SDW-IN-B222'],
+    children: ['S-WALK-I999'] },
+  { id: 'S-WALK-I999', type: 'silver', name: 'Walkability Scores (Vancouver) (imaginary)',
+    metadata: {
+      namespace: '15min-vancouver', dataset_id: 'vancouver-walkability-scores',
+      version_id: 'v-i999cb', schema: 'silver.van.walkability_scores',
+      schema_validation_passed: true, validation_errors: '—',
+      columns: 'cell_id, walk_score, pedestrian_density, sidewalk_continuity',
+      size: '3.4 MB', owner: 'paul@urbanlogiq.com', updated: '2026-05-23 14:24Z',
+      tag: '(imaginary)',
+    },
+    parents: ['T-WALK-F666'], children: ['T-15MIN-H888'] },
+
+  // Stage 1b — Accessibility transform + silver
+  { id: 'T-ACCS-G777', type: 'transform', name: 'Accessibility Modeling (imaginary)',
+    metadata: {
+      namespace: '15min-vancouver', model_slug: 'accessibility-modeling',
+      transform_id: 'accessibility', transform_version: '0.1.0',
+      model_uuid: '01927fa0-3ac1-7e91-9d8b-accs-vc',
+      'producer.model': 'gitlab.y.urbanlogiq.com/UrbanLogiq/civic-models @ g777b3',
+      runtime: '~2m 04s', model_lineage_kind: 'reuse',
+      description: 'Computes mode-weighted reach within a 15-min isochrone for each grid cell',
+      owner: 'paul@urbanlogiq.com', lastRun: '2026-05-23 14:23Z',
+      tag: '(imaginary)',
+    },
+    parents: ['B-TRN-ST-C333', 'B-BIK-NW-D444', 'B-LND-US-E555'],
+    children: ['S-ACCS-J000'] },
+  { id: 'S-ACCS-J000', type: 'silver', name: 'Accessibility Scores (Vancouver) (imaginary)',
+    metadata: {
+      namespace: '15min-vancouver', dataset_id: 'vancouver-accessibility-scores',
+      version_id: 'v-j000ad', schema: 'silver.van.accessibility_scores',
+      schema_validation_passed: true, validation_errors: '—',
+      columns: 'cell_id, accs_score, transit_reach, bike_reach, mix_index',
+      size: '4.1 MB', owner: 'paul@urbanlogiq.com', updated: '2026-05-23 14:25Z',
+      tag: '(imaginary)',
+    },
+    parents: ['T-ACCS-G777'], children: ['T-15MIN-H888'] },
+
+  // Stage 2 — Composite (both silvers → 1 transform → 1 gold)
+  { id: 'T-15MIN-H888', type: 'transform', name: '15-Min Composite Index (imaginary)',
+    metadata: {
+      namespace: '15min-vancouver', model_slug: '15min-neighborhood-composite',
+      transform_id: '15min-composite', transform_version: '0.1.0',
+      model_uuid: '01927fa0-3ac1-7e91-9d8b-15min-vc',
+      'producer.model': 'gitlab.y.urbanlogiq.com/UrbanLogiq/civic-models @ h888c4',
+      runtime: '~28s', model_lineage_kind: 'reuse',
+      description: 'Weighted blend of walkability + accessibility into a single 15-min liveability score (Carlos Moreno framework)',
+      owner: 'paul@urbanlogiq.com', lastRun: '2026-05-23 14:26Z',
+      tag: '(imaginary)',
+    },
+    parents: ['S-WALK-I999', 'S-ACCS-J000'],
+    children: ['G-15MIN-K123'] },
+  { id: 'G-15MIN-K123', type: 'gold', name: '15-Minute Neighborhood Dashboard (imaginary)',
+    metadata: {
+      namespace: '15min-vancouver', surface: 'dashboard:vancouver-15min',
+      consumers: 'City of Vancouver planning, Public Library, equity team',
+      description: 'Map of 15-min liveability scores by neighborhood; identifies gaps for targeted investment',
+      owner: 'paul@urbanlogiq.com',
+      tag: '(imaginary)',
+    },
+    parents: ['T-15MIN-H888'], children: [] },
+];
+
+const BY_ID = Object.fromEntries(PLANETS.map(p => [p.id, p]));
+
+/* ════════════════════════════════════════════════════════════════════
+   2. STATE
+   ════════════════════════════════════════════════════════════════════ */
+const TYPE_META = {
+  bronze:    { color: 0xcd7f32, glow: 0xff9b50, label: 'Bronze',    cssVar: '--bronze' },
+  transform: { color: 0x8b5cf6, glow: 0xc4b5fd, label: 'Transform', cssVar: '--transform' },
+  silver:    { color: 0xd8dde6, glow: 0xa8c0ff, label: 'Silver',    cssVar: '--silver' },
+  gold:      { color: 0xffd54a, glow: 0xffb700, label: 'Gold',      cssVar: '--gold' },
+};
+
+const state = {
+  view: 'galaxy',            // 'galaxy' | 'tree'
+  galaxyMode: '3d',          // '3d' | '2d'  — only meaningful when view==='galaxy'
+  anchorId: null,
+  selectedId: null,
+  rightPanel: 'none',        // 'none' | 'info' | 'options'
+  leftPanel: 'none',         // 'none' | 'theme'
+  theme: 'urbanlogiq',       // 'galaxy' | 'urbanlogiq'  (default: UrbanLogiq brand)
+  bgColor: null,             // when null, theme picks its default
+  options: {
+    showEdgeLabels: false,
+    animateFlow: true,
+    autoRotate: true,
+    show3DLines: false,
+    typeFilter: { bronze: 'on', transform: 'on', silver: 'on', gold: 'on' },
+  },
+};
+
+// Theme presets and per-theme background swatch palettes
+const THEME_PRESETS = {
+  galaxy: {
+    bgDefault: '#080b15',
+    bgSwatches: ['#080b15', '#020410', '#0f0a22', '#0a1922', '#1a0d20'],
+    sceneBg: 0x080b15,
+    starOpacity: 1,
+    nebulaOpacity: 1,
+    nebulaTint: null,              // null = restore each sprite's original color
+    bloomStrength: 0.38,
+    bloomThreshold: 0.55,
+  },
+  urbanlogiq: {
+    bgDefault: '#0a1929',
+    bgSwatches: ['#0a1929', '#061522', '#0d2236', '#0a2433', '#142a3f'],
+    sceneBg: 0x0a1929,
+    starOpacity: 0.45,             // subtler than galaxy — civic-tech, not space
+    nebulaOpacity: 0.55,           // some atmosphere, less than galaxy
+    nebulaTint: 0x13b3c7,          // cyan tint instead of violet
+    bloomStrength: 0.30,
+    bloomThreshold: 0.55,
+  },
+};
+
+/* ════════════════════════════════════════════════════════════════════
+   3. 3D GALAXY VIEW (Three.js)
+   ════════════════════════════════════════════════════════════════════ */
+const galaxyEl = document.getElementById('galaxy');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x080b15);
+
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth/window.innerHeight, 0.1, 1000);
+camera.position.set(0, 0, 24);   // start at max zoom-out so the whole cluster is visible
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.setSize(window.innerWidth, window.innerHeight);
+galaxyEl.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.enablePan = false;
+controls.minDistance = 9;
+controls.maxDistance = 24;
+controls.autoRotate = state.options.autoRotate;
+controls.autoRotateSpeed = 0.4;
+
+// Lights ────────────────────────────────────────────────────────────
+scene.add(new THREE.AmbientLight(0xffffff, 0.35));   // warmer ambient so planets aren't harsh
+const keyLight = new THREE.DirectionalLight(0xfff5e1, 0.75);
+keyLight.position.set(8, 6, 10);
+scene.add(keyLight);
+const fillLight = new THREE.PointLight(0x8b5cf6, 0.45, 80);
+fillLight.position.set(-12, -4, -6);
+scene.add(fillLight);
+const rimLight = new THREE.PointLight(0x4fb6ff, 0.25, 60);
+rimLight.position.set(10, -8, 4);
+scene.add(rimLight);
+
+// ── Helpers: procedural canvas textures ─────────────────────────────
+function noise2D(x, y, seed) {
+  // cheap pseudo-noise from a hash
+  const s = Math.sin(x * 12.9898 + y * 78.233 + seed * 1.7) * 43758.5453;
+  return s - Math.floor(s);
+}
+function smoothNoise(x, y, seed) {
+  const ix = Math.floor(x), iy = Math.floor(y);
+  const fx = x - ix, fy = y - iy;
+  const a = noise2D(ix, iy, seed);
+  const b = noise2D(ix+1, iy, seed);
+  const c = noise2D(ix, iy+1, seed);
+  const d = noise2D(ix+1, iy+1, seed);
+  const u = fx*fx*(3-2*fx), v = fy*fy*(3-2*fy);
+  return a*(1-u)*(1-v) + b*u*(1-v) + c*(1-u)*v + d*u*v;
+}
+function fbm(x, y, seed, octaves=5) {
+  let v = 0, amp = 0.5, freq = 1;
+  for (let i = 0; i < octaves; i++) {
+    v += amp * smoothNoise(x*freq, y*freq, seed+i*13);
+    amp *= 0.5; freq *= 2;
+  }
+  return v;
+}
+
+function makePlanetTexture(type) {
+  const W = 512, H = 256;            // equirectangular
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  const img = ctx.createImageData(W, H);
+  const d = img.data;
+  const seed = Math.random() * 100;
+
+  const palettes = {
+    bronze:    [[60,32,16], [160,95,40], [220,140,70], [255,200,120]],
+    transform: [[28,12,55], [80,40,160], [160,110,255], [220,200,255]],
+    silver:    [[80,86,100], [170,180,200], [220,225,240], [255,255,255]],
+    gold:      [[80,55,10], [200,150,30], [255,210,90], [255,245,200]],
+  };
+  const pal = palettes[type];
+
+  function lerp3(a, b, t) { return [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t]; }
+  function ramp(t) {
+    t = Math.max(0, Math.min(1, t));
+    if (t < 0.33) return lerp3(pal[0], pal[1], t/0.33);
+    if (t < 0.66) return lerp3(pal[1], pal[2], (t-0.33)/0.33);
+    return lerp3(pal[2], pal[3], (t-0.66)/0.34);
+  }
+
+  for (let y = 0; y < H; y++) {
+    // latitude weight to fake equator dimming for "atmospheric" feel on edges
+    const latNorm = y / (H-1);
+    for (let x = 0; x < W; x++) {
+      let n;
+      const uvx = x / W * 8;
+      const uvy = y / H * 4;
+
+      if (type === 'transform') {
+        // swirling violet — combine fbm with angular swirl
+        const cx = W/2, cy = H/2;
+        const dx = x - cx, dy = y - cy;
+        const ang = Math.atan2(dy, dx);
+        const r   = Math.sqrt(dx*dx + dy*dy) / (W*0.5);
+        const swirl = Math.sin(ang*3 + r*8 + fbm(uvx, uvy, seed)*4);
+        n = 0.5 + 0.35 * swirl + 0.25 * fbm(uvx*1.5, uvy*1.5, seed+11);
+      } else if (type === 'silver') {
+        // marbled veins
+        n = fbm(uvx, uvy, seed);
+        const vein = Math.abs(Math.sin(n * 12 + uvy*2));
+        n = 0.55 + 0.35 * (1 - vein);
+      } else if (type === 'gold') {
+        // smooth lustrous bands
+        n = 0.55 + 0.35 * fbm(uvx*0.8, uvy*1.8, seed);
+        const band = Math.sin(uvy * 3 + fbm(uvx, uvy, seed)*2);
+        n += 0.08 * band;
+      } else {
+        // bronze: rocky with craters
+        n = fbm(uvx, uvy, seed);
+        // crater dots
+        const cn = Math.pow(smoothNoise(uvx*4, uvy*4, seed+33), 6);
+        n -= cn * 0.6;
+        n = 0.4 + 0.5 * n;
+      }
+
+      // subtle pole darkening
+      const polar = 1 - Math.abs(latNorm - 0.5) * 0.6;
+      const [r, g, b] = ramp(n * polar);
+
+      const i = (y*W + x) * 4;
+      d[i]   = r;
+      d[i+1] = g;
+      d[i+2] = b;
+      d[i+3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  return tex;
+}
+
+// cache one base texture per type, then reuse with per-planet rotation offset
+const TYPE_TEXTURES = {
+  bronze:    makePlanetTexture('bronze'),
+  transform: makePlanetTexture('transform'),
+  silver:    makePlanetTexture('silver'),
+  gold:      makePlanetTexture('gold'),
+};
+
+// soft radial-gradient texture for glows / nebula
+function makeRadialTexture(innerStops) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  innerStops.forEach(([t, col]) => grd.addColorStop(t, col));
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 256, 256);
+  return new THREE.CanvasTexture(c);
+}
+const GLOW_TEX = makeRadialTexture([
+  [0,    'rgba(255,255,255,1)'],
+  [0.18, 'rgba(255,255,255,0.55)'],
+  [0.55, 'rgba(255,255,255,0.12)'],
+  [1,    'rgba(255,255,255,0)'],
+]);
+const NEBULA_TEX = makeRadialTexture([
+  [0,    'rgba(255,255,255,0.9)'],
+  [0.35, 'rgba(255,255,255,0.18)'],
+  [1,    'rgba(255,255,255,0)'],
+]);
+const STAR_TEX = makeRadialTexture([
+  [0,    'rgba(255,255,255,1)'],
+  [0.3,  'rgba(255,255,255,0.6)'],
+  [1,    'rgba(255,255,255,0)'],
+]);
+
+// ── Nebula backdrop (large soft colored sprites far behind planets) ─
+const nebulaSprites = [];   // tracked so we can fade for themes
+{
+  const nebulaColors = [0x5b4b9a, 0x355c8a, 0x6b3a82, 0x405a96];   // muted
+  for (let i = 0; i < 5; i++) {
+    const mat = new THREE.SpriteMaterial({
+      map: NEBULA_TEX,
+      color: nebulaColors[i % nebulaColors.length],
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      opacity: 0.12,
+    });
+    mat.userData = {
+      baseOpacity: 0.12,
+      baseColor: nebulaColors[i % nebulaColors.length],
+    };
+    const sp = new THREE.Sprite(mat);
+    sp.scale.setScalar(45 + Math.random() * 25);
+    sp.position.set(
+      (Math.random() - 0.5) * 60,
+      (Math.random() - 0.5) * 40,
+      -28 - Math.random() * 18,
+    );
+    scene.add(sp);
+    nebulaSprites.push(sp);
+  }
+}
+
+// ── Multi-layer starfield with twinkle ──────────────────────────────
+const starLayers = [];
+function addStarLayer(count, radius, sizeRange, opacity) {
+  const geo = new THREE.BufferGeometry();
+  const positions = new Float32Array(count * 3);
+  const sizes = new Float32Array(count);
+  const phases = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    const r = radius + Math.random() * radius * 0.2;
+    const theta = Math.random() * Math.PI * 2;
+    const phi   = Math.acos(2 * Math.random() - 1);
+    positions[i*3+0] = r * Math.sin(phi) * Math.cos(theta);
+    positions[i*3+1] = r * Math.sin(phi) * Math.sin(theta);
+    positions[i*3+2] = r * Math.cos(phi);
+    sizes[i]  = sizeRange[0] + Math.random() * (sizeRange[1] - sizeRange[0]);
+    phases[i] = Math.random() * Math.PI * 2;
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('aSize',    new THREE.BufferAttribute(sizes,     1));
+  geo.setAttribute('aPhase',   new THREE.BufferAttribute(phases,    1));
+
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime:    { value: 0 },
+      uOpacity: { value: opacity },
+      uTex:     { value: STAR_TEX },
+      uPixel:   { value: window.devicePixelRatio || 1 },
+    },
+    vertexShader: `
+      attribute float aSize;
+      attribute float aPhase;
+      uniform float uTime;
+      uniform float uPixel;
+      varying float vTwinkle;
+      void main() {
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mv;
+        float tw = 0.65 + 0.35 * sin(uTime * 2.0 + aPhase);
+        vTwinkle = tw;
+        gl_PointSize = aSize * tw * (320.0 / -mv.z) * uPixel;
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uTex;
+      uniform float uOpacity;
+      varying float vTwinkle;
+      void main() {
+        vec4 t = texture2D(uTex, gl_PointCoord);
+        gl_FragColor = vec4(t.rgb, t.a * uOpacity * vTwinkle);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const pts = new THREE.Points(geo, mat);
+  scene.add(pts);
+  starLayers.push({ mat, baseOpacity: opacity });
+}
+addStarLayer(1500, 90, [1.0, 2.2], 0.5);    // dense distant layer (calm)
+addStarLayer(300,  60, [1.8, 3.6], 0.55);   // closer brighter layer
+addStarLayer(50,   45, [3.0, 5.5], 0.7);    // a few hero stars
+
+// ── Galaxy core (faint distant glow at the center) ─────────────────
+let galaxyCore = null;
+{
+  const coreMat = new THREE.SpriteMaterial({
+    map: NEBULA_TEX, color: 0x8e7ec9,
+    transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending, opacity: 0.2,
+  });
+  coreMat.userData = { baseOpacity: 0.2 };
+  galaxyCore = new THREE.Sprite(coreMat);
+  galaxyCore.scale.setScalar(12);
+  galaxyCore.position.set(0, 0, -3);
+  scene.add(galaxyCore);
+}
+
+// ── Planets in a sphere ──────────────────────────────────────────────
+const planetMeshes = [];           // { mesh, glow[], atmosphere, ring, planet }
+const planetGroup = new THREE.Group();
+scene.add(planetGroup);
+
+// atmospheric fresnel shader for a thin glowing rim around each planet
+function atmosphereMaterial(colorHex) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uColor: { value: new THREE.Color(colorHex) },
+    },
+    vertexShader: `
+      varying vec3 vNormal;
+      varying vec3 vViewDir;
+      void main() {
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vNormal  = normalize(normalMatrix * normal);
+        vViewDir = normalize(-mv.xyz);
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uColor;
+      varying vec3 vNormal;
+      varying vec3 vViewDir;
+      void main() {
+        float fres = pow(1.0 - max(dot(vNormal, vViewDir), 0.0), 2.8);
+        gl_FragColor = vec4(uColor, fres * 0.45);
+      }
+    `,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    side: THREE.BackSide,
+    depthWrite: false,
+  });
+}
+
+// distribute planets on a Fibonacci sphere
+function fibSphere(n, radius) {
+  const pts = [];
+  const phi = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < n; i++) {
+    const y = 1 - (i / (n - 1)) * 2;
+    const r = Math.sqrt(1 - y*y);
+    const t = phi * i;
+    pts.push(new THREE.Vector3(Math.cos(t)*r*radius, y*radius, Math.sin(t)*r*radius));
+  }
+  return pts;
+}
+
+const SPHERE_R = 6;
+const positions = fibSphere(PLANETS.length, SPHERE_R);
+
+PLANETS.forEach((planet, i) => {
+  const tm = TYPE_META[planet.type];
+
+  // size by type — slightly larger for visual weight under bloom
+  const sizeMap = { bronze: 0.55, transform: 0.65, silver: 0.6, gold: 0.7 };
+  const size = sizeMap[planet.type];
+
+  // textured planet body
+  const geo = new THREE.SphereGeometry(size, 48, 48);
+  const tex = TYPE_TEXTURES[planet.type].clone();
+  tex.needsUpdate = true;
+  tex.offset.x = Math.random();  // each planet shows a different "face"
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.MeshStandardMaterial({
+    map: tex,
+    emissiveMap: tex,
+    emissive: tm.color,
+    emissiveIntensity:
+      planet.type === 'transform' ? 0.18 :
+      planet.type === 'gold'      ? 0.16 :
+      planet.type === 'silver'    ? 0.10 : 0.12,
+    roughness: planet.type === 'silver' ? 0.35 : planet.type === 'gold' ? 0.4 : 0.88,
+    metalness: planet.type === 'gold' ? 0.85 : planet.type === 'silver' ? 0.7 : 0.15,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.copy(positions[i]);
+  mesh.rotation.y = Math.random() * Math.PI * 2;
+  mesh.userData = {
+    planetId: planet.id, baseScale: 1,
+    spin: 0.05 + Math.random() * 0.12,  // gentle self-rotation
+    tilt: (Math.random() - 0.5) * 0.6,
+  };
+  mesh.rotation.z = mesh.userData.tilt;
+  planetGroup.add(mesh);
+
+  // atmospheric fresnel rim (back-side sphere just larger)
+  const atmGeo = new THREE.SphereGeometry(size * 1.18, 48, 48);
+  const atm = new THREE.Mesh(atmGeo, atmosphereMaterial(tm.glow));
+  atm.position.copy(positions[i]);
+  planetGroup.add(atm);
+
+  // multi-layer halo — tight bright + wide soft (calmer)
+  const haloInner = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: GLOW_TEX, color: tm.glow,
+    transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending, opacity: 0.45,
+  }));
+  haloInner.userData.baseScale = size * (planet.type === 'transform' ? 2.6 : 2.4);
+  haloInner.scale.setScalar(haloInner.userData.baseScale);
+  haloInner.position.copy(positions[i]);
+  planetGroup.add(haloInner);
+
+  const haloOuter = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: GLOW_TEX, color: tm.glow,
+    transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending, opacity: 0.12,
+  }));
+  haloOuter.userData.baseScale = size * 4.8;
+  haloOuter.scale.setScalar(haloOuter.userData.baseScale);
+  haloOuter.position.copy(positions[i]);
+  planetGroup.add(haloOuter);
+
+  // rings on transform + gold for visual variety
+  let ring = null;
+  if (planet.type === 'transform' || planet.type === 'gold') {
+    const isGold = planet.type === 'gold';
+    const ringGeo = new THREE.RingGeometry(size * 1.4, size * (isGold ? 2.1 : 1.75), 96);
+    // give the ring a soft alpha falloff by manually setting vertex colors
+    const pos = ringGeo.attributes.position;
+    const colors = new Float32Array(pos.count * 3);
+    const alphas = new Float32Array(pos.count);
+    const ringCol = new THREE.Color(tm.glow);
+    for (let v = 0; v < pos.count; v++) {
+      colors[v*3+0] = ringCol.r; colors[v*3+1] = ringCol.g; colors[v*3+2] = ringCol.b;
+      const r = Math.sqrt(pos.getX(v)**2 + pos.getY(v)**2);
+      const t = (r - size*1.4) / (size*(isGold?2.1:1.75) - size*1.4);
+      alphas[v] = Math.pow(1 - Math.abs(t - 0.5) * 2, 2);
+    }
+    ringGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    ringGeo.setAttribute('aAlpha', new THREE.BufferAttribute(alphas, 1));
+
+    const ringMat = new THREE.ShaderMaterial({
+      vertexShader: `
+        attribute float aAlpha;
+        varying float vAlpha;
+        varying vec3 vColor;
+        void main() {
+          vAlpha = aAlpha;
+          vColor = color;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        varying float vAlpha;
+        varying vec3 vColor;
+        void main() { gl_FragColor = vec4(vColor, vAlpha * 0.85); }
+      `,
+      vertexColors: true,
+      transparent: true,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+
+    ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.position.copy(positions[i]);
+    ring.rotation.x = Math.PI / 2.4 + (Math.random()-0.5)*0.3;
+    ring.rotation.z = (Math.random()-0.5)*0.4;
+    ring.userData = { isRing: true, ownerId: planet.id };
+    planetGroup.add(ring);
+  }
+
+  planetMeshes.push({ mesh, glow: haloInner, haloOuter, atm, ring, planet });
+});
+
+// ── 3D family connection arcs (toggle from options panel) ───────────
+const familyLineGroup = new THREE.Group();
+familyLineGroup.visible = state.options.show3DLines;
+scene.add(familyLineGroup);
+const familyLines = [];   // { line, parentId, childId, baseOpacity }
+
+{
+  // lookup planet world position by id
+  const posById = new Map();
+  planetMeshes.forEach(({ mesh, planet }) => posById.set(planet.id, mesh.position));
+
+  PLANETS.forEach(p => {
+    p.children.forEach(cid => {
+      const a = posById.get(p.id), b = posById.get(cid);
+      if (!a || !b) return;
+      // quadratic bezier with the middle pushed away from galaxy center → graceful arc
+      const mid = a.clone().add(b).multiplyScalar(0.5);
+      const out = mid.clone().normalize().multiplyScalar(mid.length() + 1.4);
+      const curve = new THREE.QuadraticBezierCurve3(a, out, b);
+      const points = curve.getPoints(28);
+
+      // vertex colors fade parent-tone → child-tone along the curve
+      const positionsArr = new Float32Array(points.length * 3);
+      const colors = new Float32Array(points.length * 3);
+      const pCol = new THREE.Color(TYPE_META[p.type].glow);
+      const cCol = new THREE.Color(TYPE_META[BY_ID[cid].type].glow);
+      points.forEach((pt, i) => {
+        positionsArr[i*3+0] = pt.x; positionsArr[i*3+1] = pt.y; positionsArr[i*3+2] = pt.z;
+        const t = i / (points.length - 1);
+        const c = pCol.clone().lerp(cCol, t);
+        colors[i*3+0] = c.r; colors[i*3+1] = c.g; colors[i*3+2] = c.b;
+      });
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positionsArr, 3));
+      geo.setAttribute('color',    new THREE.BufferAttribute(colors, 3));
+
+      const baseOpacity = 0.55;
+      const mat = new THREE.LineBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        opacity: baseOpacity,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const line = new THREE.Line(geo, mat);
+      familyLineGroup.add(line);
+      familyLines.push({ line, parentId: p.id, childId: cid, baseOpacity });
+    });
+  });
+}
+
+// Hover/click handling on canvas
+const raycaster = new THREE.Raycaster();
+const mouseNDC = new THREE.Vector2();
+let hoverId = null;
+const tooltipEl = document.getElementById('tooltip');
+
+function ndc(e) {
+  const r = renderer.domElement.getBoundingClientRect();
+  mouseNDC.x = ((e.clientX - r.left) / r.width)  * 2 - 1;
+  mouseNDC.y = -((e.clientY - r.top)  / r.height) * 2 + 1;
+}
+
+function pickPlanet(e) {
+  ndc(e);
+  raycaster.setFromCamera(mouseNDC, camera);
+  const intersects = raycaster.intersectObjects(
+    planetMeshes.map(p => p.mesh), false
+  );
+  return intersects.length ? intersects[0].object.userData.planetId : null;
+}
+
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (state.view !== 'galaxy') return;
+  const id = pickPlanet(e);
+  hoverId = id;
+  document.body.style.cursor = id ? 'pointer' : '';
+  if (id) {
+    const p = BY_ID[id];
+    tooltipEl.innerHTML =
+      `<span class="t-type ${p.type}">${p.type}</span>` +
+      `<span>${p.name}</span><br>` +
+      `<span class="t-id">${p.id}</span>`;
+    tooltipEl.style.left = (e.clientX + 14) + 'px';
+    tooltipEl.style.top  = (e.clientY + 14) + 'px';
+    tooltipEl.style.opacity = '1';
+  } else {
+    tooltipEl.style.opacity = '0';
+  }
+});
+
+renderer.domElement.addEventListener('pointerleave', () => {
+  tooltipEl.style.opacity = '0';
+  hoverId = null;
+});
+
+let lastClickT = 0;
+renderer.domElement.addEventListener('click', (e) => {
+  if (state.view !== 'galaxy') return;
+  const id = pickPlanet(e);
+  if (!id) return;
+  const now = performance.now();
+  if (now - lastClickT < 280) {
+    // double-click → tree view
+    enterTreeView(id);
+  } else {
+    showInfoCard(id);
+  }
+  lastClickT = now;
+});
+
+// ── Post-processing: bloom ──────────────────────────────────────────
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth, window.innerHeight),
+  0.38,   // strength — gentle
+  0.7,    // radius — soft falloff
+  0.55,   // threshold — only brightest pixels bloom
+);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+
+// Resize
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
+  bloomPass.setSize(window.innerWidth, window.innerHeight);
+  if (state.view === 'galaxy' && state.galaxyMode === '2d') {
+    renderGalaxy2D();   // rebuild SVG at new viewport size (starfield redraws)
+    updateScrollHints();
+  }
+  if (state.view === 'tree') {
+    renderTree(state.anchorId);
+  }
+});
+
+// Animate loop
+let prevTime = performance.now() * 0.001;
+function animate() {
+  requestAnimationFrame(animate);
+  const tNow = performance.now() * 0.001;
+  const dt = Math.min(0.05, tNow - prevTime);
+  prevTime = tNow;
+
+  controls.autoRotate = state.options.autoRotate && state.view === 'galaxy';
+  controls.update();
+
+  // animate star twinkle
+  starLayers.forEach(({ mat }) => { mat.uniforms.uTime.value = tNow; });
+
+  // family lines: hide if either endpoint hidden, dim if either dimmed
+  familyLineGroup.visible = state.options.show3DLines && state.view === 'galaxy' && state.galaxyMode === '3d';
+  if (familyLineGroup.visible) {
+    familyLines.forEach(({ line, parentId, childId, baseOpacity }) => {
+      const pState = state.options.typeFilter[BY_ID[parentId].type];
+      const cState = state.options.typeFilter[BY_ID[childId].type];
+      if (pState === 'hidden' || cState === 'hidden') {
+        line.visible = false;
+      } else {
+        line.visible = true;
+        line.material.opacity = (pState === 'on' && cState === 'on') ? baseOpacity : 0.08;
+      }
+    });
+  }
+
+  planetMeshes.forEach(({ mesh, glow, haloOuter, atm, ring, planet }) => {
+    // self-rotation
+    mesh.rotation.y += dt * mesh.userData.spin;
+
+    // selected/anchor: enlarge with a soft pulse
+    const isFocus = (planet.id === state.selectedId || planet.id === state.anchorId);
+    const targetScale = isFocus ? 1.25 : 1;
+    mesh.userData.baseScale += (targetScale - mesh.userData.baseScale) * 0.1;
+    const pulse = 1 + 0.015 * Math.sin(tNow * 1.4 + planet.id.length);
+    const s = mesh.userData.baseScale * pulse;
+    mesh.scale.setScalar(s);
+    atm.scale.setScalar(s);
+    if (ring) ring.scale.setScalar(s);
+    glow.scale.setScalar(glow.userData.baseScale * s * (isFocus ? 1.25 : 1));
+    haloOuter.scale.setScalar(haloOuter.userData.baseScale * s * (isFocus ? 1.15 : 1));
+
+    // type filter: 'on' = full, 'dim' = faded, 'hidden' = removed
+    const fState = state.options.typeFilter[planet.type];
+    const isHidden = fState === 'hidden';
+    const isOn     = fState === 'on';
+    mesh.visible = !isHidden;
+    glow.visible = !isHidden;
+    haloOuter.visible = !isHidden;
+    atm.visible = !isHidden;
+    if (ring) ring.visible = !isHidden;
+    if (!isHidden) {
+      mesh.material.opacity = isOn ? 1 : 0.18;
+      mesh.material.transparent = !isOn;
+      glow.material.opacity = isOn ? 0.45 : 0.08;
+      haloOuter.material.opacity = isOn ? 0.12 : 0.04;
+      if (ring) ring.material.opacity = isOn ? 1 : 0.12;
+    }
+  });
+
+  composer.render();
+}
+animate();
+
+/* ════════════════════════════════════════════════════════════════════
+   4. 2D FAMILY TREE VIEW  (SVG, hand-rolled — no D3 needed)
+   ════════════════════════════════════════════════════════════════════ */
+const treeEl = document.getElementById('tree');
+const treeHeaderEl = document.getElementById('tree-header');
+
+function gatherFamily(anchorId) {
+  // collect ancestors (parents up) and descendants (children down)
+  const nodes = new Map();
+  const edges = [];
+  function up(id, depth) {
+    if (!BY_ID[id] || nodes.has(id)) return;
+    nodes.set(id, { id, depth });
+    BY_ID[id].parents.forEach(pid => {
+      edges.push({ from: pid, to: id });
+      up(pid, depth - 1);
+    });
+  }
+  function down(id, depth) {
+    if (!BY_ID[id]) return;
+    if (!nodes.has(id)) nodes.set(id, { id, depth });
+    BY_ID[id].children.forEach(cid => {
+      edges.push({ from: id, to: cid });
+      if (!nodes.has(cid)) {
+        nodes.set(cid, { id: cid, depth: depth + 1 });
+        down(cid, depth + 1);
+      }
+    });
+  }
+  up(anchorId, 0);
+  down(anchorId, 0);
+  // dedupe edges
+  const seen = new Set();
+  const dedup = [];
+  for (const e of edges) {
+    const k = `${e.from}->${e.to}`;
+    if (!seen.has(k)) { seen.add(k); dedup.push(e); }
+  }
+  return { nodes: [...nodes.values()], edges: dedup };
+}
+
+// 2D / tree node colors — mutated by applyTheme()
+const TYPE_HEX  = { bronze: '#cd7f32', transform: '#8b5cf6', silver: '#d8dde6', gold: '#ffd54a' };
+const TYPE_GLOW = { bronze: '#ff9b50', transform: '#c4b5fd', silver: '#a8c0ff', gold: '#ffb700' };
+const TYPE_PALETTES = {
+  galaxy: {
+    bronze:    { hex: '#cd7f32', glow: '#ff9b50' },
+    transform: { hex: '#8b5cf6', glow: '#c4b5fd' },
+    silver:    { hex: '#d8dde6', glow: '#a8c0ff' },
+    gold:      { hex: '#ffd54a', glow: '#ffb700' },
+  },
+  urbanlogiq: {
+    bronze:    { hex: '#c89668', glow: '#e0b88a' },   // warm amber
+    transform: { hex: '#13b3c7', glow: '#5ee5f5' },   // brand cyan
+    silver:    { hex: '#88a0b8', glow: '#b8c8d8' },   // slate blue
+    gold:      { hex: '#5dd39e', glow: '#9ee8c0' },   // brand mint-green
+  },
+};
+
+const treeViewport = createViewport(treeEl);
+let treeBounds = { x: 0, y: 0, w: 800, h: 600 };
+const treeWorldBounds = () => treeBounds;
+
+function renderTree(anchorId) {
+  const { nodes, edges } = gatherFamily(anchorId);
+
+  // layout: depth → y level, distribute x by depth-bucket order
+  const depths = [...new Set(nodes.map(n => n.depth))].sort((a,b) => a-b);
+  const buckets = new Map(depths.map(d => [d, nodes.filter(n => n.depth === d)]));
+  buckets.forEach(arr => arr.sort((a,b) => a.id.localeCompare(b.id)));
+
+  const W = treeEl.clientWidth || window.innerWidth;
+  const H = treeEl.clientHeight || window.innerHeight;
+  const xStep = 200;        // world units
+  const yStep = 140;
+  const padX = 120, padY = 100;
+
+  // world-coord positions: each row centered around x=0
+  const positions = new Map();
+  let maxRowWidth = 0;
+  depths.forEach((d, di) => {
+    const row = buckets.get(d);
+    const w = row.length;
+    const rowWidth = (w - 1) * xStep;
+    maxRowWidth = Math.max(maxRowWidth, rowWidth);
+    row.forEach((node, i) => {
+      const x = (i - (w - 1) / 2) * xStep;
+      const y = di * yStep;
+      positions.set(node.id, { x, y });
+    });
+  });
+  treeBounds = {
+    x: -maxRowWidth/2 - padX,
+    y: -padY,
+    w: maxRowWidth + 2 * padX,
+    h: (depths.length - 1) * yStep + 2 * padY,
+  };
+
+  // build SVG
+  const NS = 'http://www.w3.org/2000/svg';
+  treeEl.innerHTML = '';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+
+  // soft starfield backdrop (fixed in viewport)
+  svg.appendChild(makeStarBackdrop(NS, W, H, 2718, 120));
+
+  // zoom/pan wrap — everything below is transformed
+  const wrap = document.createElementNS(NS, 'g');
+  wrap.setAttribute('class', 'zoom-wrap');
+  svg.appendChild(wrap);
+
+  // defs (gradients per edge color)
+  const defs = document.createElementNS(NS, 'defs');
+  wrap.appendChild(defs);
+
+  // edges
+  const edgeLayer = document.createElementNS(NS, 'g');
+  edgeLayer.setAttribute('class', 'edges');
+  edges.forEach((e, idx) => {
+    const a = positions.get(e.from), b = positions.get(e.to);
+    if (!a || !b) return;
+    const fromT = BY_ID[e.from]?.type, toT = BY_ID[e.to]?.type;
+    const gid = `grad-${idx}`;
+    const grad = document.createElementNS(NS, 'linearGradient');
+    grad.setAttribute('id', gid);
+    grad.setAttribute('x1', a.x); grad.setAttribute('y1', a.y);
+    grad.setAttribute('x2', b.x); grad.setAttribute('y2', b.y);
+    grad.setAttribute('gradientUnits', 'userSpaceOnUse');
+    const s1 = document.createElementNS(NS, 'stop'); s1.setAttribute('offset','0%');   s1.setAttribute('stop-color', TYPE_HEX[fromT] || '#888');
+    const s2 = document.createElementNS(NS, 'stop'); s2.setAttribute('offset','100%'); s2.setAttribute('stop-color', TYPE_HEX[toT] || '#888');
+    grad.appendChild(s1); grad.appendChild(s2);
+    defs.appendChild(grad);
+
+    const dx = b.x - a.x;
+    const path = document.createElementNS(NS, 'path');
+    const midY = (a.y + b.y) / 2;
+    const d = `M ${a.x} ${a.y} C ${a.x} ${midY}, ${b.x} ${midY}, ${b.x} ${b.y}`;
+    path.setAttribute('d', d);
+    path.setAttribute('class', 'edge');
+    path.setAttribute('stroke', `url(#${gid})`);
+    edgeLayer.appendChild(path);
+
+    // animated pulse dot
+    if (state.options.animateFlow) {
+      const dot = document.createElementNS(NS, 'circle');
+      dot.setAttribute('r', 2.5);
+      dot.setAttribute('fill', TYPE_GLOW[toT] || '#fff');
+      dot.setAttribute('opacity', '0.9');
+      const animMo = document.createElementNS(NS, 'animateMotion');
+      animMo.setAttribute('dur', '2.8s');
+      animMo.setAttribute('repeatCount', 'indefinite');
+      animMo.setAttribute('path', d);
+      animMo.setAttribute('begin', `${(idx * 0.18) % 2}s`);
+      dot.appendChild(animMo);
+      edgeLayer.appendChild(dot);
+    }
+
+    if (state.options.showEdgeLabels) {
+      const label = document.createElementNS(NS, 'text');
+      label.setAttribute('class', 'edge-label');
+      label.setAttribute('x', (a.x + b.x) / 2 + 8);
+      label.setAttribute('y', (a.y + b.y) / 2);
+      const rel = (fromT === 'transform') ? 'produces' :
+                  (toT === 'transform')   ? 'feeds'   :
+                  'derived from';
+      label.textContent = rel;
+      edgeLayer.appendChild(label);
+    }
+  });
+  wrap.appendChild(edgeLayer);
+
+  // nodes
+  const nodeLayer = document.createElementNS(NS, 'g');
+  nodes.forEach(n => {
+    const p = BY_ID[n.id];
+    const pos = positions.get(n.id);
+    const g = document.createElementNS(NS, 'g');
+    g.setAttribute('class', 'node');
+    g.setAttribute('transform', `translate(${pos.x}, ${pos.y})`);
+    g.style.cursor = 'pointer';
+
+    const isAnchor = n.id === anchorId;
+
+    // glow halo behind
+    const halo = document.createElementNS(NS, 'circle');
+    halo.setAttribute('r', isAnchor ? 30 : 22);
+    halo.setAttribute('fill', TYPE_GLOW[p.type]);
+    halo.setAttribute('opacity', isAnchor ? '0.35' : '0.18');
+    halo.setAttribute('filter', 'blur(6px)');
+    g.appendChild(halo);
+
+    // sparkle ring on anchor
+    if (isAnchor) {
+      const spark = document.createElementNS(NS, 'g');
+      spark.setAttribute('class', 'sparkle');
+      const N = 12;
+      for (let i = 0; i < N; i++) {
+        const a = (i / N) * Math.PI * 2;
+        const r1 = 24, r2 = 32;
+        const line = document.createElementNS(NS, 'line');
+        line.setAttribute('x1', Math.cos(a) * r1);
+        line.setAttribute('y1', Math.sin(a) * r1);
+        line.setAttribute('x2', Math.cos(a) * r2);
+        line.setAttribute('y2', Math.sin(a) * r2);
+        line.setAttribute('stroke', TYPE_GLOW[p.type]);
+        line.setAttribute('stroke-linecap', 'round');
+        line.setAttribute('stroke-width', '2');
+        line.setAttribute('opacity', '0.85');
+        spark.appendChild(line);
+      }
+      g.appendChild(spark);
+    }
+
+    // planet body
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('r', isAnchor ? 16 : 13);
+    c.setAttribute('fill', TYPE_HEX[p.type]);
+    c.setAttribute('stroke', TYPE_GLOW[p.type]);
+    c.setAttribute('stroke-width', '1.5');
+    g.appendChild(c);
+
+    // letter inside
+    const letter = document.createElementNS(NS, 'text');
+    letter.setAttribute('text-anchor', 'middle');
+    letter.setAttribute('dy', '0.35em');
+    letter.setAttribute('font-size', isAnchor ? '14' : '11');
+    letter.setAttribute('font-weight', '700');
+    letter.setAttribute('fill', p.type === 'silver' ? '#1a1d2b' : '#0a0c14');
+    letter.setAttribute('pointer-events', 'none');
+    letter.textContent = p.type[0].toUpperCase();
+    g.appendChild(letter);
+
+    // labels
+    const name = document.createElementNS(NS, 'text');
+    name.setAttribute('class', 'node-label');
+    name.setAttribute('y', 34);
+    name.textContent = p.name.length > 26 ? p.name.slice(0,24)+'…' : p.name;
+    g.appendChild(name);
+
+    const idTxt = document.createElementNS(NS, 'text');
+    idTxt.setAttribute('class', 'node-id');
+    idTxt.setAttribute('y', 48);
+    idTxt.textContent = p.id;
+    g.appendChild(idTxt);
+
+    // interactions — distinguish click from pan-drag
+    let pressX, pressY;
+    g.addEventListener('pointerdown', (e) => { pressX = e.clientX; pressY = e.clientY; });
+    g.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (Math.hypot(e.clientX - pressX, e.clientY - pressY) > 4) return;
+      showInfoCard(p.id);
+    });
+    g.addEventListener('dblclick', (e) => { e.stopPropagation(); enterTreeView(p.id); });
+    g.addEventListener('mouseenter', (e) => {
+      tooltipEl.innerHTML =
+        `<span class="t-type ${p.type}">${p.type}</span>` +
+        `<span>${p.name}</span><br>` +
+        `<span class="t-id">${p.id}</span>`;
+      tooltipEl.style.opacity = '1';
+    });
+    g.addEventListener('mousemove', (e) => {
+      tooltipEl.style.left = (e.clientX + 14) + 'px';
+      tooltipEl.style.top  = (e.clientY + 14) + 'px';
+    });
+    g.addEventListener('mouseleave', () => { tooltipEl.style.opacity = '0'; });
+
+    nodeLayer.appendChild(g);
+  });
+  wrap.appendChild(nodeLayer);
+
+  treeEl.appendChild(svg);
+  treeViewport.attach(wrap, treeWorldBounds);
+
+  // header chip
+  const anchor = BY_ID[anchorId];
+  treeHeaderEl.innerHTML = `Lineage of <b>${anchor.id}</b> &nbsp;·&nbsp; ${anchor.name}`;
+  treeHeaderEl.classList.add('show');
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   4a-shared. VIEWPORT HELPER  —  pan + zoom for any SVG container
+   ════════════════════════════════════════════════════════════════════ */
+const Z_MIN = 0.3, Z_MAX = 4;
+const zoomPctEl = document.getElementById('zoom-pct');
+
+function createViewport(containerEl) {
+  // viewport state lives in the closure; survives re-renders of inner SVG
+  const view = { tx: 0, ty: 0, scale: 1, fitted: false };
+  let wrap = null;        // current <g class="zoom-wrap"> in the SVG
+  let getBounds = null;   // function returning {x,y,w,h} in world coords
+  let panState = null;
+
+  function apply() {
+    if (!wrap) return;
+    wrap.setAttribute('transform',
+      `translate(${view.tx}, ${view.ty}) scale(${view.scale})`);
+    if (vp.active && zoomPctEl) zoomPctEl.textContent = Math.round(view.scale * 100) + '%';
+    if (vp.onApply) vp.onApply();
+  }
+
+  function fit() {
+    if (!getBounds) return;
+    const W = containerEl.clientWidth  || window.innerWidth;
+    const H = containerEl.clientHeight || window.innerHeight;
+    const b = getBounds();
+    const margin = 60;
+    const s = Math.min((W - margin*2) / b.w, (H - margin*2) / b.h, 1.6);
+    view.scale = Math.max(Z_MIN, Math.min(Z_MAX, s));
+    // center bounds in viewport
+    view.tx = (W - b.w * view.scale) / 2 - b.x * view.scale;
+    view.ty = (H - b.h * view.scale) / 2 - b.y * view.scale;
+    view.fitted = true;
+    apply();
+  }
+
+  function zoomAt(factor, cx, cy) {
+    const newScale = Math.max(Z_MIN, Math.min(Z_MAX, view.scale * factor));
+    const k = newScale / view.scale;
+    view.tx = cx - (cx - view.tx) * k;
+    view.ty = cy - (cy - view.ty) * k;
+    view.scale = newScale;
+    view.fitted = true;
+    apply();
+  }
+
+  containerEl.addEventListener('wheel', (e) => {
+    if (!vp.active) return;
+    e.preventDefault();
+    const rect = containerEl.getBoundingClientRect();
+    const factor = Math.exp(-e.deltaY * 0.0015);
+    zoomAt(factor, e.clientX - rect.left, e.clientY - rect.top);
+  }, { passive: false });
+
+  containerEl.addEventListener('pointerdown', (e) => {
+    if (!vp.active) return;
+    if (e.target.closest('.node')) return;   // node handles its own click
+    panState = { startX: e.clientX, startY: e.clientY, baseTx: view.tx, baseTy: view.ty };
+    containerEl.classList.add('dragging');
+    containerEl.setPointerCapture(e.pointerId);
+  });
+  containerEl.addEventListener('pointermove', (e) => {
+    if (!panState) return;
+    view.tx = panState.baseTx + (e.clientX - panState.startX);
+    view.ty = panState.baseTy + (e.clientY - panState.startY);
+    apply();
+  });
+  const endPan = (e) => {
+    panState = null;
+    containerEl.classList.remove('dragging');
+    try { containerEl.releasePointerCapture(e.pointerId); } catch {}
+  };
+  containerEl.addEventListener('pointerup', endPan);
+  containerEl.addEventListener('pointercancel', endPan);
+
+  const vp = {
+    view, active: false,
+    onApply: null,
+    attach(newWrap, newGetBounds) {
+      wrap = newWrap;
+      getBounds = newGetBounds;
+      if (!view.fitted) fit();
+      else apply();
+    },
+    apply,
+    fit,
+    zoomCenter(factor) {
+      const W = containerEl.clientWidth, H = containerEl.clientHeight;
+      zoomAt(factor, W/2, H/2);
+    },
+    resetFit() { view.fitted = false; },
+    onResize() { if (!view.fitted) fit(); },
+  };
+  return vp;
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   4b. 2D GALAXY VIEW  —  layered DAG with pan + zoom
+   ════════════════════════════════════════════════════════════════════ */
+const galaxy2dEl = document.getElementById('galaxy2d');
+const galaxy2dViewport = createViewport(galaxy2dEl);
+
+// world-coordinate layout constants (fixed — viewport-independent)
+const G2D = {
+  colW: 300, rowH: 140, padX: 140, padTop: 120, padBottom: 60,
+};
+
+function galaxy2dWorldBounds() {
+  const stages = ['bronze', 'transform', 'silver', 'gold'];
+  const maxRows = Math.max(...stages.map(s => PLANETS.filter(p => p.type === s).length));
+  return {
+    x: 0, y: 0,
+    w: G2D.padX * 2 + (stages.length - 1) * G2D.colW,
+    h: G2D.padTop + G2D.padBottom + maxRows * G2D.rowH,
+  };
+}
+
+function renderGalaxy2D() {
+  const W = galaxy2dEl.clientWidth || window.innerWidth;
+  const H = galaxy2dEl.clientHeight || window.innerHeight;
+  const stages = ['bronze', 'transform', 'silver', 'gold'];
+
+  // world-coord positions: column x is fixed per stage, row y stacked within stage
+  const byStage = Object.fromEntries(stages.map(s => [s, PLANETS.filter(p => p.type === s)]));
+  const positions = new Map();
+  const colsX = stages.map((_, si) => G2D.padX + si * G2D.colW);
+  stages.forEach((s, si) => {
+    byStage[s].forEach((p, i) => {
+      positions.set(p.id, { x: colsX[si], y: G2D.padTop + (i + 0.5) * G2D.rowH });
+    });
+  });
+
+  const NS = 'http://www.w3.org/2000/svg';
+  galaxy2dEl.innerHTML = '';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+
+  // ── backdrop (fixed in viewport — NOT inside zoom wrap) ──────────
+  const starsBg = makeStarBackdrop(NS, W, H, 9301, 160);
+  svg.appendChild(starsBg);
+
+  // ── zoom/pan wrap — everything below is transformed ──────────────
+  const wrap = document.createElementNS(NS, 'g');
+  wrap.setAttribute('class', 'zoom-wrap');
+  svg.appendChild(wrap);
+
+  // stage labels (in world coords, at top of canvas)
+  const labelLayer = document.createElementNS(NS, 'g');
+  stages.forEach((s, si) => {
+    const t = document.createElementNS(NS, 'text');
+    t.setAttribute('x', colsX[si]);
+    t.setAttribute('y', 64);
+    t.setAttribute('text-anchor', 'middle');
+    t.setAttribute('fill', TYPE_GLOW[s]);
+    t.setAttribute('font-size', '11');
+    t.setAttribute('font-family', '-apple-system, system-ui, sans-serif');
+    t.setAttribute('letter-spacing', '0.18em');
+    t.setAttribute('opacity', '0.6');
+    t.textContent = s.toUpperCase();
+    labelLayer.appendChild(t);
+  });
+  wrap.appendChild(labelLayer);
+
+  // edges
+  const defs = document.createElementNS(NS, 'defs');
+  wrap.appendChild(defs);
+  const edgeLayer = document.createElementNS(NS, 'g');
+  let edgeIdx = 0;
+  PLANETS.forEach(p => {
+    if (state.options.typeFilter[p.type] === 'hidden') return;
+    p.children.forEach(cid => {
+      const a = positions.get(p.id), b = positions.get(cid);
+      if (!a || !b) return;
+      const child = BY_ID[cid];
+      if (state.options.typeFilter[child.type] === 'hidden') return;
+      const gid = `g2d-grad-${edgeIdx++}`;
+      const grad = document.createElementNS(NS, 'linearGradient');
+      grad.setAttribute('id', gid);
+      grad.setAttribute('x1', a.x); grad.setAttribute('y1', a.y);
+      grad.setAttribute('x2', b.x); grad.setAttribute('y2', b.y);
+      grad.setAttribute('gradientUnits', 'userSpaceOnUse');
+      const s1 = document.createElementNS(NS, 'stop'); s1.setAttribute('offset','0%');   s1.setAttribute('stop-color', TYPE_HEX[p.type]);
+      const s2 = document.createElementNS(NS, 'stop'); s2.setAttribute('offset','100%'); s2.setAttribute('stop-color', TYPE_HEX[child.type]);
+      grad.appendChild(s1); grad.appendChild(s2);
+      defs.appendChild(grad);
+
+      const midX = (a.x + b.x) / 2;
+      const path = document.createElementNS(NS, 'path');
+      const d = `M ${a.x} ${a.y} C ${midX} ${a.y}, ${midX} ${b.y}, ${b.x} ${b.y}`;
+      path.setAttribute('d', d);
+      path.setAttribute('class', 'edge');
+      path.setAttribute('stroke', `url(#${gid})`);
+      path.setAttribute('opacity', '0.4');
+      edgeLayer.appendChild(path);
+
+      if (state.options.animateFlow) {
+        const dot = document.createElementNS(NS, 'circle');
+        dot.setAttribute('r', 2);
+        dot.setAttribute('fill', TYPE_GLOW[child.type]);
+        dot.setAttribute('opacity', '0.85');
+        const an = document.createElementNS(NS, 'animateMotion');
+        an.setAttribute('dur', '3.4s');
+        an.setAttribute('repeatCount', 'indefinite');
+        an.setAttribute('path', d);
+        an.setAttribute('begin', `${(edgeIdx * 0.15) % 3}s`);
+        dot.appendChild(an);
+        edgeLayer.appendChild(dot);
+      }
+    });
+  });
+  wrap.appendChild(edgeLayer);
+
+  // nodes
+  const nodeLayer = document.createElementNS(NS, 'g');
+  PLANETS.forEach(p => {
+    const pos = positions.get(p.id);
+    if (!pos) return;
+    const fState = state.options.typeFilter[p.type];
+    if (fState === 'hidden') return;
+    const dimmed = fState === 'dim';
+    const isFocus = (p.id === state.selectedId);
+
+    const g = document.createElementNS(NS, 'g');
+    g.setAttribute('class', 'node');
+    g.setAttribute('transform', `translate(${pos.x}, ${pos.y})`);
+    g.style.cursor = 'pointer';
+    g.style.opacity = dimmed ? 0.2 : 1;
+
+    const halo = document.createElementNS(NS, 'circle');
+    halo.setAttribute('r', isFocus ? 26 : 20);
+    halo.setAttribute('fill', TYPE_GLOW[p.type]);
+    halo.setAttribute('opacity', isFocus ? '0.3' : '0.14');
+    halo.setAttribute('filter', 'blur(5px)');
+    g.appendChild(halo);
+
+    if (isFocus) {
+      const spark = document.createElementNS(NS, 'g');
+      spark.setAttribute('class', 'sparkle');
+      const N = 10;
+      for (let i = 0; i < N; i++) {
+        const a = (i / N) * Math.PI * 2;
+        const line = document.createElementNS(NS, 'line');
+        line.setAttribute('x1', Math.cos(a) * 20);
+        line.setAttribute('y1', Math.sin(a) * 20);
+        line.setAttribute('x2', Math.cos(a) * 28);
+        line.setAttribute('y2', Math.sin(a) * 28);
+        line.setAttribute('stroke', TYPE_GLOW[p.type]);
+        line.setAttribute('stroke-linecap', 'round');
+        line.setAttribute('stroke-width', '2');
+        line.setAttribute('opacity', '0.8');
+        spark.appendChild(line);
+      }
+      g.appendChild(spark);
+    }
+
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('r', isFocus ? 13 : 11);
+    c.setAttribute('fill', TYPE_HEX[p.type]);
+    c.setAttribute('stroke', TYPE_GLOW[p.type]);
+    c.setAttribute('stroke-width', '1.2');
+    g.appendChild(c);
+
+    const letter = document.createElementNS(NS, 'text');
+    letter.setAttribute('text-anchor', 'middle');
+    letter.setAttribute('dy', '0.35em');
+    letter.setAttribute('font-size', '10');
+    letter.setAttribute('font-weight', '700');
+    letter.setAttribute('fill', p.type === 'silver' ? '#1a1d2b' : '#0a0c14');
+    letter.setAttribute('pointer-events', 'none');
+    letter.textContent = p.type[0].toUpperCase();
+    g.appendChild(letter);
+
+    const name = document.createElementNS(NS, 'text');
+    name.setAttribute('class', 'node-label');
+    name.setAttribute('y', 26);
+    name.textContent = p.name.length > 22 ? p.name.slice(0,20)+'…' : p.name;
+    g.appendChild(name);
+
+    const idTxt = document.createElementNS(NS, 'text');
+    idTxt.setAttribute('class', 'node-id');
+    idTxt.setAttribute('y', 38);
+    idTxt.textContent = p.id;
+    g.appendChild(idTxt);
+
+    // click vs drag disambiguation: only fire click if pointer didn't move
+    let pressX, pressY;
+    g.addEventListener('pointerdown', (e) => { pressX = e.clientX; pressY = e.clientY; });
+    g.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (Math.hypot(e.clientX - pressX, e.clientY - pressY) > 4) return;  // was a pan
+      showInfoCard(p.id);
+    });
+    g.addEventListener('dblclick', (e) => { e.stopPropagation(); enterTreeView(p.id); });
+    g.addEventListener('mouseenter', () => {
+      tooltipEl.innerHTML =
+        `<span class="t-type ${p.type}">${p.type}</span>` +
+        `<span>${p.name}</span><br>` +
+        `<span class="t-id">${p.id}</span>`;
+      tooltipEl.style.opacity = '1';
+    });
+    g.addEventListener('mousemove', (e) => {
+      tooltipEl.style.left = (e.clientX + 14) + 'px';
+      tooltipEl.style.top  = (e.clientY + 14) + 'px';
+    });
+    g.addEventListener('mouseleave', () => { tooltipEl.style.opacity = '0'; });
+
+    nodeLayer.appendChild(g);
+  });
+  wrap.appendChild(nodeLayer);
+
+  galaxy2dEl.appendChild(svg);
+
+  // first-render default: 100% zoom, top-anchored, horizontally centered.
+  // (NOT auto-fit to all 55 planets — that makes each one too small.)
+  if (!galaxy2dViewport.view.fitted) {
+    const wb = galaxy2dWorldBounds();
+    const v  = galaxy2dViewport.view;
+    v.scale  = 1.0;
+    v.tx     = (W - wb.w * v.scale) / 2 - wb.x * v.scale;
+    v.ty     = 30 - wb.y * v.scale;     // small top padding under the topbar
+    v.fitted = true;
+  }
+  galaxy2dViewport.attach(wrap, galaxy2dWorldBounds);
+}
+
+/* ── scroll hints (2D galaxy only) ──────────────────────────────────── */
+const scrollOverlayEl = document.getElementById('scroll-overlay');
+function updateScrollHints() {
+  if (state.view !== 'galaxy' || state.galaxyMode !== '2d') {
+    scrollOverlayEl.classList.remove('has-below','has-above');
+    return;
+  }
+  const wb = galaxy2dWorldBounds();
+  const v  = galaxy2dViewport.view;
+  const H  = galaxy2dEl.clientHeight || window.innerHeight;
+  const contentTopScreen    = v.ty + wb.y * v.scale;
+  const contentBottomScreen = v.ty + (wb.y + wb.h) * v.scale;
+  scrollOverlayEl.classList.toggle('has-below', contentBottomScreen > H + 20);
+  scrollOverlayEl.classList.toggle('has-above', contentTopScreen    < 40);
+}
+galaxy2dViewport.onApply = updateScrollHints;
+
+// Dismiss the onboarding chips ("more below / more above") on first interaction.
+// The fade gradient keeps tracking content position; only the chips go away.
+function dismissScrollHints() {
+  scrollOverlayEl.classList.add('user-interacted');
+  galaxy2dEl.removeEventListener('pointerdown', dismissScrollHints);
+  galaxy2dEl.removeEventListener('wheel',       dismissScrollHints);
+}
+galaxy2dEl.addEventListener('pointerdown', dismissScrollHints, { once: true });
+galaxy2dEl.addEventListener('wheel',       dismissScrollHints, { once: true });
+
+/* ── shared helper: starfield backdrop for SVG views ─────────────── */
+function makeStarBackdrop(NS, W, H, seed, count) {
+  const g = document.createElementNS(NS, 'g');
+  g.setAttribute('opacity', '0.55');
+  let s = seed;
+  const rnd = () => { s = (s * 16807) % 2147483647; return (s % 10000) / 10000; };
+  for (let i = 0; i < count; i++) {
+    const cx = rnd() * W, cy = rnd() * H;
+    const r = rnd() * 0.8 + 0.3, a = rnd() * 0.5 + 0.15;
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('cx', cx); c.setAttribute('cy', cy);
+    c.setAttribute('r', r);  c.setAttribute('fill', '#fff'); c.setAttribute('opacity', a);
+    g.appendChild(c);
+  }
+  return g;
+}
+
+/* ── shared zoom controls — delegate to the currently active viewport ── */
+let activeViewport = null;
+function setActiveViewport(vp) {
+  if (activeViewport) activeViewport.active = false;
+  activeViewport = vp;
+  if (vp) {
+    vp.active = true;
+    if (zoomPctEl) zoomPctEl.textContent = Math.round(vp.view.scale * 100) + '%';
+  }
+}
+document.getElementById('zoom-in').addEventListener('click',  () => activeViewport?.zoomCenter(1.25));
+document.getElementById('zoom-out').addEventListener('click', () => activeViewport?.zoomCenter(1/1.25));
+document.getElementById('zoom-fit').addEventListener('click', () => {
+  if (!activeViewport) return;
+  activeViewport.resetFit();
+  activeViewport.fit();
+});
+
+/* ════════════════════════════════════════════════════════════════════
+   5. VIEW TRANSITIONS
+   ════════════════════════════════════════════════════════════════════ */
+const viewToggleEl = document.getElementById('view-toggle');
+const zoomCtrlEl = document.getElementById('zoom-ctrl');
+
+function applyGalaxyMode() {
+  // toggle visibility between 3D canvas and 2D svg based on state.galaxyMode
+  if (state.view !== 'galaxy') return;
+  if (state.galaxyMode === '3d') {
+    galaxyEl.style.display = 'block';
+    galaxy2dEl.style.display = 'none';
+    zoomCtrlEl.classList.remove('show');
+    scrollOverlayEl.classList.remove('show');
+    setActiveViewport(null);
+  } else {
+    galaxyEl.style.display = 'none';
+    galaxy2dEl.style.display = 'block';
+    zoomCtrlEl.classList.add('show');
+    scrollOverlayEl.classList.add('show');
+    renderGalaxy2D();
+    setActiveViewport(galaxy2dViewport);
+    updateScrollHints();
+  }
+  document.getElementById('toggle-3d').classList.toggle('on', state.galaxyMode === '3d');
+  document.getElementById('toggle-2d').classList.toggle('on', state.galaxyMode === '2d');
+}
+
+let lastTreeAnchor = null;
+function enterTreeView(anchorId) {
+  if (!BY_ID[anchorId]) return;
+  state.view = 'tree';
+  state.anchorId = anchorId;
+  galaxyEl.style.display = 'none';
+  galaxy2dEl.style.display = 'none';
+  treeEl.style.display = 'block';
+  document.getElementById('back-chip').classList.add('show');
+  viewToggleEl.classList.remove('show');
+  zoomCtrlEl.classList.add('show');
+  scrollOverlayEl.classList.remove('show');
+  // new anchor → re-fit; same anchor (e.g. option toggle) → keep view
+  if (lastTreeAnchor !== anchorId) {
+    treeViewport.resetFit();
+    lastTreeAnchor = anchorId;
+  }
+  renderTree(anchorId);
+  setActiveViewport(treeViewport);
+  // also pin info card open for context
+  showInfoCard(anchorId);
+}
+
+function enterGalaxyView() {
+  state.view = 'galaxy';
+  state.anchorId = null;
+  treeHeaderEl.classList.remove('show');
+  document.getElementById('back-chip').classList.remove('show');
+  treeEl.style.display = 'none';
+  viewToggleEl.classList.add('show');
+  applyGalaxyMode();
+  closeRightPanel();
+}
+
+// initial: show toggle (we're starting in galaxy view)
+viewToggleEl.classList.add('show');
+
+document.getElementById('toggle-3d').addEventListener('click', () => {
+  state.galaxyMode = '3d'; applyGalaxyMode();
+});
+document.getElementById('toggle-2d').addEventListener('click', () => {
+  state.galaxyMode = '2d'; applyGalaxyMode();
+});
+
+document.getElementById('back-chip').addEventListener('click', enterGalaxyView);
+
+/* ════════════════════════════════════════════════════════════════════
+   5b. THEME (galaxy ⇆ urbanlogiq) + custom background color
+   ════════════════════════════════════════════════════════════════════ */
+const leftPanelEl = document.getElementById('left-panel');
+
+function applyTheme() {
+  const t = THEME_PRESETS[state.theme];
+  // CSS variables (drives page chrome, panels, status hint, etc.)
+  document.documentElement.setAttribute('data-theme', state.theme);
+
+  // 2D / tree node palette
+  const pal = TYPE_PALETTES[state.theme];
+  for (const k of ['bronze','transform','silver','gold']) {
+    TYPE_HEX[k]  = pal[k].hex;
+    TYPE_GLOW[k] = pal[k].glow;
+  }
+
+  // 3D scene background (overridden if user picked a custom bg)
+  const bgHex = state.bgColor ? parseInt(state.bgColor.slice(1), 16) : t.sceneBg;
+  scene.background = new THREE.Color(bgHex);
+
+  // Bloom + starfield + nebula adapt to theme
+  bloomPass.strength  = t.bloomStrength;
+  bloomPass.threshold = t.bloomThreshold;
+  starLayers.forEach(({ mat, baseOpacity }) => {
+    mat.uniforms.uOpacity.value = baseOpacity * t.starOpacity;
+  });
+  nebulaSprites.forEach(sp => {
+    sp.material.opacity = sp.material.userData.baseOpacity * t.nebulaOpacity;
+    if (t.nebulaTint != null) sp.material.color.setHex(t.nebulaTint);
+    else                      sp.material.color.setHex(sp.material.userData.baseColor);
+  });
+  if (galaxyCore) {
+    galaxyCore.material.opacity = galaxyCore.material.userData.baseOpacity * t.nebulaOpacity;
+    if (t.nebulaTint != null) galaxyCore.material.color.setHex(t.nebulaTint);
+    else                      galaxyCore.material.color.setHex(0x8e7ec9);
+  }
+
+  // Re-render any active SVG view so node colors refresh
+  if (state.view === 'tree')                          renderTree(state.anchorId);
+  else if (state.galaxyMode === '2d')                 renderGalaxy2D();
+}
+
+function applyBgColor(hex) {
+  state.bgColor = hex;
+  document.documentElement.style.setProperty('--bg', hex);
+  scene.background = new THREE.Color(parseInt(hex.slice(1), 16));
+}
+
+function renderLeftPanel() {
+  const t = THEME_PRESETS[state.theme];
+  const currentBg = state.bgColor || t.bgDefault;
+  leftPanelEl.innerHTML = `
+    <button class="panel-close" aria-label="Close">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 6 12 12M6 18 18 6"/></svg>
+    </button>
+    <h3>Appearance</h3>
+    <div class="panel-sub">Temporary preview — theme + background</div>
+
+    <div class="section-label">Theme</div>
+    <div class="theme-toggle">
+      <button data-theme-id="galaxy"     class="${state.theme==='galaxy'    ?'on':''}">Galaxy</button>
+      <button data-theme-id="urbanlogiq" class="${state.theme==='urbanlogiq'?'on':''}">UrbanLogiq</button>
+    </div>
+
+    <div class="section-label">Background</div>
+    <div class="swatch-grid">
+      ${t.bgSwatches.map(c => `
+        <div class="swatch ${c.toLowerCase()===currentBg.toLowerCase()?'on':''}"
+             data-bg="${c}" style="background:${c}" title="${c}"></div>
+      `).join('')}
+    </div>
+  `;
+  leftPanelEl.querySelector('.panel-close').addEventListener('click', closeLeftPanel);
+  leftPanelEl.querySelectorAll('.theme-toggle button').forEach(b => {
+    b.addEventListener('click', () => {
+      state.theme   = b.dataset.themeId;
+      state.bgColor = null;                 // theme controls bg until a swatch is clicked
+      applyTheme();
+      renderLeftPanel();
+    });
+  });
+  leftPanelEl.querySelectorAll('.swatch').forEach(s => {
+    s.addEventListener('click', () => {
+      applyBgColor(s.dataset.bg);
+      renderLeftPanel();
+    });
+  });
+}
+
+function openLeftPanel() {
+  state.leftPanel = 'theme';
+  renderLeftPanel();
+  leftPanelEl.classList.add('show');
+}
+function closeLeftPanel() {
+  state.leftPanel = 'none';
+  leftPanelEl.classList.remove('show');
+}
+
+// initial theme apply
+applyTheme();
+
+/* ════════════════════════════════════════════════════════════════════
+   6. RIGHT PANEL (info card + options)
+   ════════════════════════════════════════════════════════════════════ */
+const rightPanel = document.getElementById('right-panel');
+
+function closeRightPanel() {
+  state.rightPanel = 'none';
+  state.selectedId = null;
+  rightPanel.classList.remove('show');
+}
+
+function showInfoCard(id) {
+  const p = BY_ID[id];
+  if (!p) return;
+  state.selectedId = id;
+  state.rightPanel = 'info';
+  // refresh 2D galaxy so sparkle moves to the selected node
+  if (state.view === 'galaxy' && state.galaxyMode === '2d') renderGalaxy2D();
+  const tm = TYPE_META[p.type];
+
+  const fmt = (k, v) => {
+    if (typeof v === 'number') v = v.toLocaleString();
+    return `<div class="meta-row"><span class="k">${k}</span><span class="v">${v}</span></div>`;
+  };
+  const metaRows = Object.entries(p.metadata).map(([k,v]) => fmt(k, v)).join('');
+  const parentsStr = p.parents.length ? p.parents.map(pid => BY_ID[pid]?.name || pid).join(', ') : '—';
+  const childrenStr = p.children.length ? p.children.map(cid => BY_ID[cid]?.name || cid).join(', ') : '—';
+
+  rightPanel.innerHTML = `
+    <button class="panel-close" aria-label="Close">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 6 12 12M6 18 18 6"/></svg>
+    </button>
+    <h3>
+      <span class="t-type ${p.type}" style="font-size:10px">${p.type}</span>
+      ${p.name}
+    </h3>
+    <div class="panel-id">${p.id}</div>
+
+    <div class="meta-row"><span class="k">id</span><span class="v">${p.id}</span></div>
+    ${metaRows}
+    <div class="meta-row"><span class="k">parents</span><span class="v" style="font-family:inherit">${parentsStr}</span></div>
+    <div class="meta-row"><span class="k">children</span><span class="v" style="font-family:inherit">${childrenStr}</span></div>
+
+    <div class="panel-actions">
+      <button class="btn" id="view-lineage-btn">View lineage</button>
+      <button class="btn ghost" id="copy-id-btn">Copy ID</button>
+    </div>
+  `;
+  rightPanel.classList.add('show');
+  rightPanel.querySelector('.panel-close').addEventListener('click', closeRightPanel);
+  rightPanel.querySelector('#view-lineage-btn').addEventListener('click', () => enterTreeView(id));
+  rightPanel.querySelector('#copy-id-btn').addEventListener('click', () => {
+    navigator.clipboard.writeText(p.id);
+    const b = rightPanel.querySelector('#copy-id-btn');
+    const orig = b.textContent;
+    b.textContent = 'Copied!';
+    setTimeout(() => b.textContent = orig, 1100);
+  });
+}
+
+function showOptionsPanel() {
+  state.rightPanel = 'options';
+  state.selectedId = null;
+  const o = state.options;
+  const sw = (id, label, desc, on) => `
+    <div class="option-row">
+      <div>
+        <div class="label">${label}</div>
+        <div class="desc">${desc}</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span></span></label>
+    </div>`;
+
+  rightPanel.innerHTML = `
+    <button class="panel-close" aria-label="Close">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 6 12 12M6 18 18 6"/></svg>
+    </button>
+    <h3>Options</h3>
+    <div class="panel-id">Display settings for this session</div>
+
+    ${sw('opt-edge', 'Show edge labels', 'Show relationship between planets on tree edges', o.showEdgeLabels)}
+    ${sw('opt-flow', 'Animate data flow', 'Pulse dots travel parent → child', o.animateFlow)}
+    ${sw('opt-rotate', 'Auto-rotate galaxy', 'Slow spin when idle', o.autoRotate)}
+    ${sw('opt-3dlines', 'Show 3D family lines', 'Connect each planet to its parents and children in the 3D galaxy', o.show3DLines)}
+
+    <div class="option-row" style="display:block">
+      <div class="label">Filter by planet type</div>
+      <div class="desc">Click a chip to cycle: <b>on</b> → <b>dim</b> → <b>hidden</b></div>
+      <div class="chip-row">
+        ${['bronze','transform','silver','gold'].map(t => `
+          <button class="chip ${t} state-${o.typeFilter[t]}" data-type="${t}" title="${t}: ${o.typeFilter[t]} (click to cycle)">
+            <span class="chip-dot"></span><span class="chip-label">${t}</span>
+          </button>
+        `).join('')}
+      </div>
+    </div>
+  `;
+  rightPanel.classList.add('show');
+  rightPanel.querySelector('.panel-close').addEventListener('click', closeRightPanel);
+
+  const refreshActiveView = () => {
+    if (state.view === 'tree') renderTree(state.anchorId);
+    else if (state.galaxyMode === '2d') renderGalaxy2D();
+  };
+  rightPanel.querySelector('#opt-edge').addEventListener('change', e => {
+    o.showEdgeLabels = e.target.checked;
+    refreshActiveView();
+  });
+  rightPanel.querySelector('#opt-flow').addEventListener('change', e => {
+    o.animateFlow = e.target.checked;
+    refreshActiveView();
+  });
+  rightPanel.querySelector('#opt-rotate').addEventListener('change', e => {
+    o.autoRotate = e.target.checked;
+  });
+  rightPanel.querySelector('#opt-3dlines').addEventListener('change', e => {
+    o.show3DLines = e.target.checked;
+    // animate loop picks this up on the next frame
+  });
+  const CYCLE = { on: 'dim', dim: 'hidden', hidden: 'on' };
+  rightPanel.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      const t = chip.dataset.type;
+      const next = CYCLE[o.typeFilter[t]];
+      o.typeFilter[t] = next;
+      chip.className = `chip ${t} state-${next}`;
+      chip.title = `${t}: ${next} (click to cycle)`;
+      refreshActiveView();
+    });
+  });
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   7. TOP BAR WIRING
+   ════════════════════════════════════════════════════════════════════ */
+const searchEl = document.getElementById('search');
+searchEl.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  const q = searchEl.value.trim();
+  if (!q) return;
+  // exact or partial match by id (case-insensitive)
+  const hit = PLANETS.find(p => p.id.toLowerCase() === q.toLowerCase())
+           || PLANETS.find(p => p.id.toLowerCase().includes(q.toLowerCase()))
+           || PLANETS.find(p => p.name.toLowerCase().includes(q.toLowerCase()));
+  if (hit) {
+    enterTreeView(hit.id);
+    searchEl.value = hit.id;
+  } else {
+    searchEl.classList.remove('shake'); void searchEl.offsetWidth; searchEl.classList.add('shake');
+  }
+});
+
+document.getElementById('menu-btn').addEventListener('click', () => {
+  if (state.rightPanel === 'options') closeRightPanel();
+  else showOptionsPanel();
+});
+
+document.getElementById('user-btn').addEventListener('click', () => {
+  if (state.leftPanel === 'theme') closeLeftPanel();
+  else openLeftPanel();
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (!introEl.classList.contains('hide')) dismissIntro();
+    else { closeRightPanel(); closeLeftPanel(); }
+  }
+});
+
+/* intro overlay dismissal → start guided tour */
+const introEl = document.getElementById('intro-overlay');
+function dismissIntro() {
+  introEl.classList.add('hide');
+  setTimeout(() => { introEl.remove(); startTour(); }, 700);
+}
+document.getElementById('intro-continue').addEventListener('click', dismissIntro);
+introEl.addEventListener('click', (e) => {
+  if (!e.target.closest('.intro-card')) dismissIntro();
+});
+
+/* ════════════════════════════════════════════════════════════════════
+   GUIDED TOUR
+   ════════════════════════════════════════════════════════════════════ */
+const TOUR_STEPS = [
+  {
+    target: '#search-wrap',
+    title: 'Search by ID or hash',
+    body: 'Paste any Lineage ID or Hash and press Enter. You\'ll land on that planet\'s full lineage tree — every parent it was derived from, every child it feeds. (try T-GMS-BC-4BC2 after the tour is finished.)',
+    placement: 'bottom',
+  },
+  {
+    target: '#user-btn',
+    title: 'Theme & background',
+    body: 'Switch between the Galaxy theme (cosmic) and the UrbanLogiq brand theme (dark navy + cyan). Pick a custom background color from the swatch palette.',
+    placement: 'bottom',
+  },
+  {
+    target: '#menu-btn',
+    title: 'Filters & display options',
+    body: 'Filter planets by type — each chip cycles through on → dim → hidden. Toggle 3D family-line arcs, edge labels, animated data flow, and auto-rotate.',
+    placement: 'bottom',
+  },
+  {
+    target: '#view-toggle',
+    title: 'Switch 3D ↔ 2D',
+    body: '3D: drag to rotate the galaxy. 2D: layered DAG (Bronze → Transform → Silver → Gold) — drag to pan, scroll to zoom, click the fit icon to recenter.',
+    placement: 'top',
+  },
+  {
+    target: 'center',
+    title: 'Click any planet',
+    body: 'Single-click for the full metadata card (id, source, owner, schema, validation). Double-click to dive into that planet\'s lineage tree. Hover for a quick tooltip.',
+    placement: 'center',
+  },
+];
+
+const tourEl        = document.getElementById('tour-overlay');
+const tourSpotlight = document.getElementById('tour-spotlight');
+const tourPopup     = document.getElementById('tour-popup');
+const tourArrow     = tourPopup.querySelector('.tour-arrow');
+let tourIdx = 0;
+
+function startTour() {
+  tourIdx = 0;
+  tourEl.classList.add('show');
+  // small delay so initial layout is settled
+  requestAnimationFrame(() => showTourStep());
+}
+
+function showTourStep() {
+  const step = TOUR_STEPS[tourIdx];
+  if (!step) { endTour(); return; }
+
+  // populate copy
+  tourPopup.querySelector('.tour-step-num').textContent = `STEP ${tourIdx + 1} OF ${TOUR_STEPS.length}`;
+  document.getElementById('tour-title').textContent = step.title;
+  document.getElementById('tour-body').textContent  = step.body;
+  document.getElementById('tour-next').textContent  = (tourIdx === TOUR_STEPS.length - 1) ? 'Got it ✓' : 'Next →';
+
+  // compute target rect
+  let rect, circular = false;
+  if (step.target === 'center') {
+    const size = 240;
+    const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+    rect = { left: cx - size/2, top: cy - size/2, right: cx + size/2, bottom: cy + size/2, width: size, height: size };
+    circular = true;
+  } else {
+    const el = document.querySelector(step.target);
+    if (!el) { tourIdx++; return showTourStep(); }
+    rect = el.getBoundingClientRect();
+  }
+
+  const pad = 8;
+  tourSpotlight.style.left   = (rect.left   - pad) + 'px';
+  tourSpotlight.style.top    = (rect.top    - pad) + 'px';
+  tourSpotlight.style.width  = (rect.width  + pad*2) + 'px';
+  tourSpotlight.style.height = (rect.height + pad*2) + 'px';
+  tourSpotlight.style.borderRadius = circular ? '50%' : '14px';
+  tourSpotlight.classList.add('pulse');
+
+  // position popup adjacent to target
+  positionPopup(rect, step.placement);
+}
+
+function positionPopup(rect, placement) {
+  const popupW = tourPopup.offsetWidth  || 320;
+  const popupH = tourPopup.offsetHeight || 160;
+  const margin = 18;
+  let left, top, arrowSide = null;
+
+  if (placement === 'bottom') {
+    left = rect.left + rect.width/2 - popupW/2;
+    top  = rect.bottom + margin;
+    arrowSide = 'from-top';
+  } else if (placement === 'top') {
+    left = rect.left + rect.width/2 - popupW/2;
+    top  = rect.top - popupH - margin;
+    arrowSide = 'from-bottom';
+  } else if (placement === 'left') {
+    left = rect.left - popupW - margin;
+    top  = rect.top + rect.height/2 - popupH/2;
+    arrowSide = 'from-right';
+  } else if (placement === 'right') {
+    left = rect.right + margin;
+    top  = rect.top + rect.height/2 - popupH/2;
+    arrowSide = 'from-left';
+  } else {  // center
+    left = window.innerWidth/2 - popupW/2;
+    top  = rect.bottom + margin;
+    arrowSide = 'from-top';
+  }
+
+  // clamp to viewport
+  left = Math.max(12, Math.min(window.innerWidth  - popupW - 12, left));
+  top  = Math.max(12, Math.min(window.innerHeight - popupH - 12, top));
+  tourPopup.style.left = left + 'px';
+  tourPopup.style.top  = top  + 'px';
+
+  tourArrow.className = 'tour-arrow ' + (arrowSide || 'hidden');
+}
+
+function nextTourStep() {
+  tourIdx++;
+  if (tourIdx >= TOUR_STEPS.length) endTour();
+  else showTourStep();
+}
+
+function endTour() {
+  tourEl.classList.remove('show');
+  tourSpotlight.classList.remove('pulse');
+}
+
+document.getElementById('tour-next').addEventListener('click', nextTourStep);
+document.getElementById('tour-skip').addEventListener('click', endTour);
+
+window.addEventListener('resize', () => {
+  if (tourEl.classList.contains('show')) showTourStep();
+});
+
+// expose a couple of sample IDs in the placeholder rotation (real pipelines)
+const sampleIds = [
+  'T-DSS-SJ-4E0A',   // DSS — San José basket scoring
+  'T-GMS-BC-4BC2',   // GMS — BC hazard scoring
+  'S-BSKT-9F3E',     // basket-score silver
+  'S-SOIL-7A91',     // soil-bulk-density (cross-pipeline silver)
+  'G-GMS-UI-A7F2',   // GMS Streamlit gold
+  'T-TIA-NA-3F89',   // Nanaimo TIA
+  'G-15MIN-K123',    // Vancouver 15-min dashboard (imaginary, multi-stage)
+];
+let si = 0;
+setInterval(() => {
+  if (document.activeElement === searchEl) return;
+  si = (si + 1) % sampleIds.length;
+  searchEl.placeholder = `Search planet by ID or hash…  e.g. ${sampleIds[si]}`;
+}, 3200);
+
+</script>
+</body>
+</html>
